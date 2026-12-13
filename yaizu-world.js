@@ -172,11 +172,11 @@ function addCityBlocks(scene, THREE) {
       if (rand() < 0.27) continue;
       if (Math.abs(x) < 175 && z > 230 && z < 650) continue; // station and forecourt
       if (z < coastlineZ(x) + 135) continue; // port / shore buffer
-      const nearMainRoad = mainRoadX.some(rx => Math.abs(x - rx) < 24) ||
-        mainRoadZ.some(rz => Math.abs(z - rz) < 24);
-      const nearLocalRoad = localRoadX.some(rx => Math.abs(x - rx) < 13) ||
-        localRoadZ.some(rz => Math.abs(z - rz) < 13);
-      if (nearMainRoad || nearLocalRoad) continue;
+      const nearMainRoad = mainRoadX.some(rx => Math.abs(x - rx) < 34) ||
+        mainRoadZ.some(rz => Math.abs(z - rz) < 34);
+      const nearLocalRoad = localRoadX.some(rx => Math.abs(x - rx) < 24) ||
+        localRoadZ.some(rz => Math.abs(z - rz) < 24);
+      if (nearMainRoad || nearLocalRoad || Math.abs(z - 505) < 28) continue; // keep clear of rail corridor
 
       // Small residential-scale buildings, not 40-60 metre blocks.
       const w = 9 + rand() * 10;
