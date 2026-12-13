@@ -453,11 +453,24 @@ export function buildYaizuWorldFromDM(scene, THREE, buffer) {
     i += 1 + dataRecords;
   }
 
-  const ground = new THREE.Mesh(
-    new THREE.PlaneGeometry(5600,5600),
-    new THREE.MeshStandardMaterial({color:"#71836b",roughness:1})
-  );
-  ground.rotation.x=-Math.PI/2;
+  // A subtle, low-frequency ground palette prevents the 5.6 km area from
+  // reading as one perfectly flat, featureless colour field.
+  const groundGeometry=new THREE.PlaneGeometry(5600,5600,112,112);
+  groundGeometry.rotateX(-Math.PI/2);
+  const groundColors=[];
+  const baseGround=new THREE.Color("#71836b");
+  const patchA=new THREE.Color("#849276");
+  const patchB=new THREE.Color("#667f69");
+  const gp=groundGeometry.attributes.position;
+  for(let i=0;i<gp.count;i++){
+    const x=gp.getX(i), z=gp.getZ(i);
+    const n=(Math.sin(x*0.0027+Math.cos(z*0.0018))*0.5+0.5)*0.55+
+      (Math.sin(z*0.0061-x*0.0043)*0.5+0.5)*0.45;
+    const col=baseGround.clone().lerp(n>0.53?patchA:patchB,Math.abs(n-0.5)*0.28);
+    groundColors.push(col.r,col.g,col.b);
+  }
+  groundGeometry.setAttribute("color",new THREE.Float32BufferAttribute(groundColors,3));
+  const ground=new THREE.Mesh(groundGeometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}));
   ground.position.y=-0.12;
   ground.receiveShadow=true;
   scene.add(ground);
@@ -470,15 +483,47 @@ export function buildYaizuWorldFromDM(scene, THREE, buffer) {
     const mesh = new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,side:THREE.DoubleSide}));
     mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh);
   }
-  const addLines=(positions,color,opacity=1)=>{
+  // Draw survey linework as real ground ribbons. WebGL LineBasicMaterial linewidth
+  // is effectively 1px on many platforms, so it is unsuitable for metre-scale roads.
+  const addRibbon=(positions,color,width,yLift=0.12,opacity=1)=>{
+    if(!positions.length) return;
+    const vertices=[];
+    const half=width*0.5;
+    for(let i=0;i+5<positions.length;i+=6){
+      const ax=positions[i], az=positions[i+2], bx=positions[i+3], bz=positions[i+5];
+      const dx=bx-ax, dz=bz-az, len=Math.hypot(dx,dz);
+      if(len<0.25) continue;
+      const ox=-dz/len*half, oz=dx/len*half;
+      const a=[ax+ox, yLift, az+oz], b=[ax-ox,yLift,az-oz];
+      const d=[bx+ox,yLift,bz+oz], e=[bx-ox,yLift,bz-oz];
+      vertices.push(...a,...b,...d,...b,...e,...d);
+    }
+    if(!vertices.length) return;
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(vertices,3));
+    geometry.computeVertexNormals();
+    const mesh=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
+      color,roughness:0.98,transparent:opacity<1,opacity,side:THREE.DoubleSide
+    }));
+    mesh.receiveShadow=true;
+    scene.add(mesh);
+  };
+  // DM 21xx records describe road edges. Narrow ribbons make them legible
+  // without pretending that each edge is a complete road polygon.
+  addRibbon(roadPositions,"#555b58",1.8,0.16);
+  addRibbon(railPositions,"#77736b",0.9,0.2);
+  // A visible coastal trace helps distinguish the land/water boundary at ground level.
+  addRibbon(waterPositions,"#2386a0",5.5,0.08,0.9);
+
+  // Fine road-edge accents, kept subtle so they do not turn into glowing stripes.
+  const addEdgeLines=(positions,color)=>{
     if(!positions.length) return;
     const geometry=new THREE.BufferGeometry();
     geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
-    const mesh=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color,transparent:opacity<1,opacity}));
+    const mesh=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color,transparent:true,opacity:0.42}));
     scene.add(mesh);
   };
-  addLines(roadPositions,"#4d5553",0.95);
-  addLines(railPositions,"#b18b50",0.95);
-  addLines(waterPositions,"#277f9b",0.95);
+  addEdgeLines(roadPositions,"#c5c3b8");
+  addEdgeLines(railPositions,"#d2b47c");
   return {buildings,roads,rails,water,records,originNorth,originEast};
 }
