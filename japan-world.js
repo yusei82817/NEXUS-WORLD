@@ -24,6 +24,7 @@ const keys = new Set();
 let topology, player, yaw = 0.35, pitch = -0.38, locked = false, running = false;
 let cameraDistance = 0.055;
 let mapReady = false;
+let minimapCanvas, minimapCtx, minimapBounds, minimapFeatures, minimapBaseImage;
 
 function project(lon, lat) {
   return {
@@ -164,6 +165,117 @@ function makeCities() {
   ].forEach(([name, lon, lat, major]) => addCityDot(name, lon, lat, !!major));
 }
 
+
+function setupMinimap(features) {
+  minimapCanvas = $("minimapCanvas");
+  if (!minimapCanvas) return;
+  const cssWidth = 220, cssHeight = 166, dpr = Math.min(window.devicePixelRatio || 1, 2);
+  minimapCanvas.width = Math.round(cssWidth * dpr);
+  minimapCanvas.height = Math.round(cssHeight * dpr);
+  minimapCanvas.style.width = cssWidth + "px";
+  minimapCanvas.style.height = cssHeight + "px";
+  minimapCtx = minimapCanvas.getContext("2d");
+  minimapCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  minimapFeatures = features;
+
+  let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+  for (const feature of features) for (const ring of feature.rings) for (const [lon, lat] of ring) {
+    minLon = Math.min(minLon, lon); maxLon = Math.max(maxLon, lon);
+    minLat = Math.min(minLat, lat); maxLat = Math.max(maxLat, lat);
+  }
+  const pad = 9;
+  const scale = Math.min((cssWidth - pad * 2) / (maxLon - minLon), (cssHeight - pad * 2) / (maxLat - minLat));
+  const mapWidth = (maxLon - minLon) * scale, mapHeight = (maxLat - minLat) * scale;
+  minimapBounds = {
+    minLon, maxLat, scale,
+    offsetX: (cssWidth - mapWidth) / 2,
+    offsetY: (cssHeight - mapHeight) / 2
+  };
+  const point = (lon, lat) => [
+    minimapBounds.offsetX + (lon - minLon) * scale,
+    minimapBounds.offsetY + (maxLat - lat) * scale
+  ];
+
+  minimapCtx.clearRect(0, 0, cssWidth, cssHeight);
+  minimapCtx.fillStyle = "rgba(4, 19, 25, .96)";
+  minimapCtx.fillRect(0, 0, cssWidth, cssHeight);
+  minimapCtx.save();
+  minimapCtx.beginPath();
+  minimapCtx.rect(5, 5, cssWidth - 10, cssHeight - 10);
+  minimapCtx.clip();
+  for (const feature of features) {
+    minimapCtx.beginPath();
+    for (const ring of feature.rings) {
+      if (ring.length < 3) continue;
+      const [sx, sy] = point(ring[0][0], ring[0][1]);
+      minimapCtx.moveTo(sx, sy);
+      for (let i = 1; i < ring.length; i++) {
+        const [x, y] = point(ring[i][0], ring[i][1]);
+        minimapCtx.lineTo(x, y);
+      }
+      minimapCtx.closePath();
+    }
+    minimapCtx.fillStyle = "#718d70";
+    minimapCtx.fill("evenodd");
+    minimapCtx.strokeStyle = "rgba(224, 226, 195, .48)";
+    minimapCtx.lineWidth = .55;
+    minimapCtx.stroke();
+  }
+  const cities = [
+    [141.3545,43.0618],[140.7406,40.8244],[140.8719,38.2682],[139.6917,35.6895],
+    [139.638,35.4437],[139.0232,37.9026],[138.181,36.6513],[136.6562,36.5613],
+    [138.3831,34.9756],[138.323,34.8669],[136.9066,35.1815],[135.7681,35.0116],
+    [135.5023,34.6937],[132.4553,34.3853],[134.0434,34.3428],[130.4017,33.5902],
+    [130.7079,32.8031],[130.5571,31.5966],[127.6809,26.2124]
+  ];
+  for (const [lon, lat] of cities) {
+    const [x, y] = point(lon, lat);
+    minimapCtx.beginPath();
+    minimapCtx.arc(x, y, 1.25, 0, Math.PI * 2);
+    minimapCtx.fillStyle = "#e8d5a2";
+    minimapCtx.fill();
+  }
+  minimapCtx.restore();
+  minimapCtx.strokeStyle = "rgba(145, 221, 204, .4)";
+  minimapCtx.lineWidth = 1;
+  minimapCtx.strokeRect(.5, .5, cssWidth - 1, cssHeight - 1);
+  minimapBaseImage = minimapCtx.getImageData(0, 0, minimapCanvas.width, minimapCanvas.height);
+  drawMinimapPlayer();
+}
+
+function drawMinimapPlayer() {
+  if (!minimapCtx || !player || !minimapBounds) return;
+  const width = 220, height = 166;
+  const lon = player.position.x / KM_PER_LON + CENTER_LON;
+  const lat = CENTER_LAT - player.position.z / KM_PER_LAT;
+  const x = minimapBounds.offsetX + (lon - minimapBounds.minLon) * minimapBounds.scale;
+  const y = minimapBounds.offsetY + (minimapBounds.maxLat - lat) * minimapBounds.scale;
+  minimapCtx.clearRect(0, 0, width, height);
+  minimapCtx.fillStyle = "rgba(4, 19, 25, .96)";
+  minimapCtx.fillRect(0, 0, width, height);
+  // Repaint the cached geographic layer only when the player marker is updated.
+  drawMinimapBase();
+  const angle = -yaw;
+  minimapCtx.save();
+  minimapCtx.translate(x, y);
+  minimapCtx.rotate(angle);
+  minimapCtx.beginPath();
+  minimapCtx.moveTo(0, -5.5);
+  minimapCtx.lineTo(4.2, 4.2);
+  minimapCtx.lineTo(0, 2.5);
+  minimapCtx.lineTo(-4.2, 4.2);
+  minimapCtx.closePath();
+  minimapCtx.fillStyle = "#8ff0df";
+  minimapCtx.shadowColor = "#8ff0df";
+  minimapCtx.shadowBlur = 8;
+  minimapCtx.fill();
+  minimapCtx.restore();
+}
+
+function drawMinimapBase() {
+  if (minimapCtx && minimapBaseImage) minimapCtx.putImageData(minimapBaseImage, 0, 0);
+}
+
 function makePlayer() {
   player = new THREE.Group();
   const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.00032, 0.00065, 3, 6), new THREE.MeshStandardMaterial({ color: "#263f48" }));
@@ -218,6 +330,7 @@ function tick() {
     const lat = CENTER_LAT - player.position.z / KM_PER_LAT;
     $("coordinates").textContent = lon.toFixed(3) + "°E · " + lat.toFixed(3) + "°N";
     $("regionName").textContent = nearestRegion(lon, lat);
+    drawMinimapPlayer();
   }
   renderer.render(scene, camera);
 }
@@ -241,10 +354,12 @@ async function loadWorld() {
   if (!response.ok) throw new Error("地図データを取得できませんでした (" + response.status + ")");
   topology = await response.json();
   const features = decodeTopology(topology);
+  setupMinimap(features);
   makeSea();
   createLand(features);
   makeCities();
   makePlayer();
+  drawMinimapPlayer();
   camera.position.set(0, 1200, 1800);
   camera.lookAt(0, 0, 0);
   mapReady = true;
