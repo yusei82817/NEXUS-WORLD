@@ -122,11 +122,6 @@ function makeSea() {
   sea.rotation.x = -Math.PI / 2;
   sea.position.y = -0.8;
   scene.add(sea);
-  const grid = new THREE.GridHelper(5200, 52, "#79aab0", "#79aab0");
-  grid.position.y = -0.72;
-  grid.material.transparent = true;
-  grid.material.opacity = 0.12;
-  scene.add(grid);
 }
 
 function addLabel(text, lon, lat, color = "#fff4d8") {
@@ -195,11 +190,11 @@ function updateCamera() {
   const horizontal = Math.cos(pitch) * cameraDistance;
   const offset = new THREE.Vector3(
     Math.sin(yaw) * horizontal,
-    Math.sin(-pitch) * cameraDistance + 6,
+    Math.sin(-pitch) * cameraDistance + 0.004,
     Math.cos(yaw) * horizontal
   );
   camera.position.copy(player.position).add(offset);
-  camera.lookAt(player.position.x, player.position.y + 1.5, player.position.z);
+  camera.lookAt(player.position.x, player.position.y + 0.001, player.position.z);
 }
 
 function tick() {
