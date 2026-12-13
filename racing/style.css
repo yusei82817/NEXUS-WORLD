@@ -1,1 +1,71 @@
+* { margin: 0; padding: 0; box-sizing: border-box; }
 
+html, body {
+  width: 100%;
+  height: 100%;
+  background: #0a0a0a;
+  color: #fff;
+  font-family: "Helvetica Neue", "Hiragino Sans", "Yu Gothic", sans-serif;
+  overflow: hidden;
+}
+
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ゲームの枠（960×600の固定サイズ） */
+#game {
+  position: relative;
+  width: 960px;
+  height: 600px;
+  box-shadow: 0 0 60px rgba(0, 200, 255, 0.25);
+  border-radius: 6px;
+  overflow: hidden;
+}
+
+/* キャンバス（背景は空のグラデーション） */
+#gameCanvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(#0d2a4d 0%, #1a4f8a 35%,
+                              #f0a070 70%, #f8c89e 100%);
+}
+
+/* HUD */
+#hud {
+  position: absolute;
+  top: 12px;
+  left: 12px;
+  right: 12px;
+  display: flex;
+  gap: 12px;
+  justify-content: space-between;
+  pointer-events: none;
+  font-family: "Courier New", monospace;
+}
+
+.hud-item {
+  background: rgba(0, 0, 0, 0.55);
+  border: 1px solid rgba(0, 220, 255, 0.4);
+  border-radius: 4px;
+  padding: 6px 12px;
+  min-width: 120px;
+  text-align: center;
+}
+
+.hud-item .label {
+  display: block;
+  font-size: 11px;
+  letter-spacing: 2px;
+  color: #6ee0ff;
+}
+
+.hud-item .value {
+  font-size: 22px;
+  font-weight: bold;
+  color: #fff;
+  text-shadow: 0 0 8px rgba(0, 220, 255, 0.6);
+}
