@@ -61,7 +61,7 @@
   });
   const totalBeats=cursor, totalBars=barNumber;
   const playBtn=$("playBtn"),pauseBtn=$("pauseBtn"),stopBtn=$("stopBtn"),tempoInput=$("tempo"),volumeInput=$("volume"),visualizer=$("visualizer");
-  let audio=null,master=null,compressor=null,startedAt=0,offset=0,raf=0,active=false,scheduled=false,tempo=120,volume=.85;
+  let audio=null,master=null,compressor=null,startedAt=0,offset=0,raf=0,active=false,scheduled=false,tempo=120,volume=.65;
   function ensureAudio(){if(audio)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error("このブラウザはWeb Audio APIに対応していません。");audio=new AC();master=audio.createGain();master.gain.value=volume;compressor=audio.createDynamicsCompressor();compressor.threshold.value=-18;compressor.knee.value=18;compressor.ratio.value=4;compressor.attack.value=.004;compressor.release.value=.18;master.connect(compressor);compressor.connect(audio.destination);}
   function tone(note,start,duration,wave,level,decay=true){
     const osc=audio.createOscillator(),gain=audio.createGain();osc.type=wave;osc.frequency.setValueAtTime(freq(note),start);
