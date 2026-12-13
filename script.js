@@ -1,118 +1,515 @@
+import * as THREE from "three";
+
 (() => {
   "use strict";
-  const $ = id => document.getElementById(id);
-  const sections = [
-    {name:"Intro", lines:[
-      "まだ見ぬ世界の、その向こうへ","新しい扉が開いてゆく","無限に広がる空の下","僕らの物語が始まる"
-    ], notes:["G4 A4 C5 B4 A4 G4 E4 G4","E4 G4 A4 G4 E4 D4 C4 D4","G4 A4 C5 D5 C5 A4 G4 A4","C5 B4 A4 G4 A4 G4 E4 C5"], barsPerLine:2, chordSet:["C","G","Am","F"]},
-    {name:"Verse 1", lines:[
-      "見慣れた景色を飛び越えて","知らない街へと歩き出す","誰かが描いた夢の続き","今、この手で創り出そう",
-      "交差する声、重なる想い","違う未来を持つ僕らが","ひとつの場所に集うとき","世界は動き始める"
-    ], notes:["E4 G4 A4 G4 E4 D4 C4 D4","E4 G4 A4 C5 A4 G4 E4 D4","G4 A4 C5 A4 G4 E4 D4 E4","G4 A4 C5 D5 C5 A4 G4 G4","E4 G4 A4 C5 B4 A4 G4 E4","G4 A4 C5 B4 A4 G4 E4 D4","E4 G4 A4 C5 D5 C5 A4 G4","G4 A4 C5 B4 A4 G4 E4 C4"], barsPerLine:2, chordSet:["C","G","Am","Em","F","C","Dm","G"]},
-    {name:"Pre-Chorus", lines:[
-      "境界線なんて越えてゆけ","距離も時間も飛び越えて","ここにいる意味を探しながら","新しい明日を描こう"
-    ], notes:["A4 B4 C5 D5 C5 B4 A4 G4","A4 C5 D5 E5 D5 C5 B4 A4","G4 A4 B4 C5 D5 C5 B4 G4","A4 B4 C5 D5 E5 D5 C5 C5"], barsPerLine:2, chordSet:["Am","F","C","G"]},
-    {name:"Chorus", lines:[
-      "Welcome to NEXUS WORLD / この世界の果てまでも","繋がる心が未来を照らす / We are the ones who make the world",
-      "Welcome to NEXUS WORLD / 終わらない夢を抱いて","現実のその先へ踏み出そう / ここから始まる OUR NEW WORLD"
-    ], notes:["C5 C5 D5 E5 G5 E5 D5 C5 G4 A4 C5 D5 E5 D5 C5 G4","E5 E5 D5 C5 D5 E5 G5 E5 D5 C5 A4 C5 D5 C5 B4 G4","C5 C5 D5 E5 G5 E5 D5 C5 A4 C5 D5 E5 D5 C5 A4 G4","E5 D5 C5 D5 E5 G5 E5 D5 C5 A4 G4 A4 C5 D5 C5 C5"], barsPerLine:4, chordSet:["C","G","Am","F","C","G","F","G","C","G","Am","F","Dm","F","G","G"]},
-    {name:"Verse 2", lines:[
-      "街の灯りが夜を彩り","誰かの暮らしが動き出す","働くことも、遊ぶことも","すべてがここに繋がってる",
-      "まだ存在しない景色さえ","僕らの手なら生み出せる","ひとりの小さなアイデアが","世界を変える日が来る"
-    ], notes:["E4 G4 A4 C5 A4 G4 E4 D4","E4 G4 A4 C5 B4 A4 G4 E4","G4 A4 C5 D5 C5 A4 G4 E4","G4 A4 C5 B4 A4 G4 E4 C4","E4 G4 A4 C5 D5 C5 A4 G4","G4 A4 C5 D5 E5 D5 C5 A4","A4 C5 D5 E5 D5 C5 B4 A4","G4 A4 C5 D5 C5 B4 G4 C5"], barsPerLine:2, chordSet:["C","G","Am","Em","F","C","Dm","G"]},
-    {name:"Bridge", lines:[
-      "もしも道に迷ったとしても","この世界に居場所がある","無数の可能性を抱きしめて","その先へ / Beyond the sky / Beyond the time",
-      "僕らが創る新しい時代","No dream is too far away"
-    ], notes:["A4 C5 D5 C5 B4 A4 G4 E4","G4 A4 C5 D5 C5 A4 G4 G4","A4 C5 D5 E5 D5 C5 B4 A4","G4 A4 C5 D5 E5 D5 C5 A4","C5 D5 E5 G5 E5 D5 C5 B4","A4 C5 D5 C5 B4 A4 G4 C5"], barsPerLine: [2,1,1,1,1,2], chordSet:["Am","F","C","G","Am","F","G","G"]},
-    {name:"Final Chorus", lines:[
-      "Welcome to NEXUS WORLD / この世界の果てまでも","無数の出会いが未来を変える / We are the ones who make the world",
-      "Welcome to NEXUS WORLD / まだ知らない明日へ","想像を現実に変えてゆこう / ここから広がる OUR NEW WORLD"
-    ], notes:["C5 D5 E5 G5 A5 G5 E5 D5 C5 D5 E5 G5 E5 D5 C5 G4","E5 G5 A5 G5 E5 D5 C5 D5 E5 G5 A5 G5 E5 D5 C5 B4","C5 D5 E5 G5 A5 G5 E5 D5 C5 D5 E5 G5 E5 D5 C5 A4","E5 G5 A5 G5 E5 D5 C5 D5 E5 G5 E5 D5 C5 B4 C5 C5"], barsPerLine:4, chordSet:["C","G","Am","F","C","G","F","G","C","G","Am","F","Dm","F","G","C"]},
-    {name:"Outro", lines:[
-      "ひとつの世界、無限の可能性","ここは、僕らが生きる場所","NEXUS WORLD..."
-    ], notes:["G4 A4 C5 D5 C5 A4 G4 E4","E4 G4 A4 C5 G4 E4 D4 C4","C5 G4 E4 D4 C4 C4 C4 C4"], barsPerLine:[2,2,4], chordSet:["F","G","C","C","F","G","C","C"]}
-  ];
+  const $ = (id) => document.getElementById(id);
+  const game = $("game");
+  const loading = $("loading");
+  const startScreen = $("startScreen");
+  const pauseScreen = $("pauseScreen");
+  const startButton = $("startButton");
+  const resumeButton = $("resumeButton");
+  const viewButton = $("viewButton");
+  const regionName = $("regionName");
+  const coordinates = $("coordinates");
+  const worldTime = $("worldTime");
+  const compassNeedle = $("compassNeedle");
+  const toast = $("toast");
 
-  const chordNotes = {C:["C3","E3","G3"],G:["G2","D3","G3"],Am:["A2","E3","A3"],F:["F2","C3","F3"],Em:["E2","B2","E3"],Dm:["D3","A3","D4"]};
-  const roots = {C:"C2",G:"G2",Am:"A2",F:"F2",Em:"E2",Dm:"D2"};
-  const semitones = {C:0,"C#":1,D:2,"D#":3,E:4,F:5,"F#":6,G:7,"G#":8,A:9,"A#":10,B:11};
-  const freq = note => {const m=note.match(/^([A-G]#?)([0-8])$/);return 440*Math.pow(2,(((+m[2]+1)*12+semitones[m[1]])-69)/12)};
-  const rhythm = [1,1,.5,.5,1,1,1,2];
-  const melody=[], lyricSpans=[], chords=[];
-  let cursor=0, barNumber=0;
-  sections.forEach((section,si)=>{
-    section.lines.forEach((line,li)=>{
-      const bars=Array.isArray(section.barsPerLine)?section.barsPerLine[li]:section.barsPerLine;
-      const duration=bars*4, pitches=section.notes[li].split(" ");
-      const weights=pitches.map((_,ni)=>rhythm[ni%rhythm.length]);
-      const scale=duration/weights.reduce((sum,value)=>sum+value,0);
-      let local=0;
-      pitches.forEach((note,ni)=>{
-        const beats=weights[ni]*scale;
-        melody.push({note,start:cursor+local,beats,bar:Math.floor((cursor+local)/4)+1,section:si,line:li});
-        local+=beats;
-      });
-      if(local<duration) melody.push({note:pitches[pitches.length-1],start:cursor+local,beats:duration-local,bar:Math.floor((cursor+local)/4)+1,section:si,line:li});
-      lyricSpans.push({start:cursor,end:cursor+duration,section:si,line:li,text:line});
-      cursor+=duration;
+  let scene, camera, renderer, clock;
+  let player, playerVisual;
+  let isRunning = false;
+  let isLocked = false;
+  let firstPerson = false;
+  let yaw = 0;
+  let pitch = -0.12;
+  let verticalVelocity = 0;
+  let onGround = true;
+  let worldClock = 10.5;
+  let toastTimer = 0;
+  const keys = new Set();
+  const worldSize = 2200;
+  const playerHeight = 1.7;
+  const moveDirection = new THREE.Vector3();
+  const cameraTarget = new THREE.Vector3();
+  const up = new THREE.Vector3(0, 1, 0);
+
+  const clamp = THREE.MathUtils.clamp;
+  const smooth = (a, b, x) => {
+    const t = clamp((x - a) / (b - a), 0, 1);
+    return t * t * (3 - 2 * t);
+  };
+  const seeded = (seed) => {
+    let value = seed >>> 0;
+    return () => {
+      value = (value * 1664525 + 1013904223) >>> 0;
+      return value / 4294967296;
+    };
+  };
+  const random = seeded(20261213);
+
+  function terrainHeight(x, z) {
+    const distance = Math.sqrt(x * x + z * z);
+    const edge = 1 - smooth(760, 1080, distance);
+    const rolling =
+      Math.sin(x * 0.008) * 2.7 +
+      Math.cos(z * 0.009) * 2.1 +
+      Math.sin((x + z) * 0.014) * 1.25 +
+      Math.cos((x - z) * 0.022) * 0.65;
+    const hillA = 19 * Math.exp(-(((x - 360) ** 2) / 90000 + ((z + 260) ** 2) / 150000));
+    const hillB = 13 * Math.exp(-(((x + 390) ** 2) / 120000 + ((z - 260) ** 2) / 110000));
+    const mountain = 72 * Math.exp(-(((x + 260) ** 2) / 190000 + ((z + 620) ** 2) / 95000));
+    const ridge = 13 * Math.max(0, Math.sin((x + z * 0.45) * 0.006)) * Math.exp(-(((x + 250) ** 2) / 500000 + ((z + 530) ** 2) / 250000));
+    return -12 + edge * (15 + rolling + hillA + hillB + mountain + ridge);
+  }
+
+  function material(color, roughness = 1, extra = {}) {
+    return new THREE.MeshStandardMaterial({ color, roughness, ...extra });
+  }
+
+  function makeTreeAssets() {
+    const trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 3.3, 6);
+    trunkGeo.translate(0, 1.55, 0);
+    const crownGeo = new THREE.ConeGeometry(1.65, 5.1, 7);
+    crownGeo.translate(0, 5.1, 0);
+    const trunk = new THREE.InstancedMesh(trunkGeo, material("#73513a"), 900);
+    const crown = new THREE.InstancedMesh(crownGeo, material("#326b50", 1), 900);
+    trunk.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    crown.instanceMatrix.setUsage(THREE.StaticDrawUsage);
+    const dummy = new THREE.Object3D();
+    let count = 0;
+    for (let i = 0; i < 900; i++) {
+      const x = (random() - 0.5) * 1750;
+      const z = (random() - 0.5) * 1750;
+      const y = terrainHeight(x, z);
+      const distance = Math.hypot(x, z);
+      if (y < -1 || y > 37 || distance < 85 || (x > 60 && x < 300 && z > -180 && z < 170)) continue;
+      if (random() < 0.19) continue;
+      const scale = 0.72 + random() * 0.72;
+      dummy.position.set(x, y, z);
+      dummy.rotation.y = random() * Math.PI * 2;
+      dummy.scale.setScalar(scale);
+      dummy.updateMatrix();
+      trunk.setMatrixAt(count, dummy.matrix);
+      dummy.position.y = y;
+      dummy.scale.setScalar(scale);
+      dummy.updateMatrix();
+      crown.setMatrixAt(count, dummy.matrix);
+      const tint = new THREE.Color().setHSL(0.31 + random() * 0.055, 0.28 + random() * 0.2, 0.27 + random() * 0.12);
+      crown.setColorAt(count, tint);
+      count++;
+    }
+    trunk.count = count;
+    crown.count = count;
+    scene.add(trunk, crown);
+  }
+
+  function makeTerrain() {
+    const segments = 220;
+    const geometry = new THREE.PlaneGeometry(worldSize, worldSize, segments, segments);
+    geometry.rotateX(-Math.PI / 2);
+    const positions = geometry.attributes.position;
+    const colors = [];
+    const color = new THREE.Color();
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      const z = positions.getZ(i);
+      const y = terrainHeight(x, z);
+      positions.setY(i, y);
+      if (y < -5) color.set("#927f61");
+      else if (y < 0) color.set("#b9ad83");
+      else if (y < 17) color.set("#477b52");
+      else if (y < 37) color.set("#527b55");
+      else color.set("#87928a");
+      const variation = 0.94 + 0.06 * Math.sin(x * 0.08 + z * 0.05);
+      colors.push(color.r * variation, color.g * variation, color.b * variation);
+    }
+    geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
+    geometry.computeVertexNormals();
+    const ground = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    const sea = new THREE.Mesh(
+      new THREE.PlaneGeometry(9000, 9000),
+      new THREE.MeshStandardMaterial({ color: "#1c6570", roughness: 0.32, metalness: 0.08, transparent: true, opacity: 0.94 })
+    );
+    sea.rotation.x = -Math.PI / 2;
+    sea.position.y = -10.2;
+    scene.add(sea);
+
+    const beach = new THREE.Mesh(
+      new THREE.PlaneGeometry(5000, 5000),
+      new THREE.MeshBasicMaterial({ color: "#d5c394", transparent: true, opacity: 0.04 })
+    );
+    beach.rotation.x = -Math.PI / 2;
+    beach.position.y = -9.9;
+    scene.add(beach);
+  }
+
+  function makeRock(x, z, scale) {
+    const y = terrainHeight(x, z);
+    const rock = new THREE.Mesh(
+      new THREE.DodecahedronGeometry(scale, 0),
+      material("#68766f", 1)
+    );
+    rock.position.set(x, y + scale * 0.45, z);
+    rock.rotation.set(random(), random() * Math.PI, random());
+    rock.scale.set(1.3, 0.7 + random() * 0.5, 1);
+    scene.add(rock);
+  }
+
+  function makeHouse(x, z, scale = 1, color = "#d9d1b9") {
+    const y = terrainHeight(x, z);
+    const group = new THREE.Group();
+    const walls = material(color);
+    const roofMat = material("#53645c");
+    const dark = material("#263b3c");
+    const base = new THREE.Mesh(new THREE.BoxGeometry(10 * scale, 0.8 * scale, 8 * scale), dark);
+    base.position.y = 0.4 * scale;
+    group.add(base);
+    const body = new THREE.Mesh(new THREE.BoxGeometry(9 * scale, 5.5 * scale, 7 * scale), walls);
+    body.position.y = 3.45 * scale;
+    group.add(body);
+    const roof = new THREE.Mesh(new THREE.ConeGeometry(7.1 * scale, 3.4 * scale, 4), roofMat);
+    roof.position.y = 7.9 * scale;
+    roof.rotation.y = Math.PI / 4;
+    group.add(roof);
+    const door = new THREE.Mesh(new THREE.BoxGeometry(1.35 * scale, 3 * scale, 0.16 * scale), dark);
+    door.position.set(0, 1.9 * scale, 3.58 * scale);
+    group.add(door);
+    for (const side of [-1, 1]) {
+      const windowMesh = new THREE.Mesh(new THREE.BoxGeometry(1.45 * scale, 1.4 * scale, 0.18 * scale), material("#86bfc0", 0.35, { emissive: "#183a3b", emissiveIntensity: 0.18 }));
+      windowMesh.position.set(side * 2.65 * scale, 4 * scale, 3.58 * scale);
+      group.add(windowMesh);
+    }
+    group.position.set(x, y, z);
+    group.rotation.y = random() * 0.12 - 0.06;
+    group.traverse((obj) => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
+    scene.add(group);
+  }
+
+  function makeVillage() {
+    const roadMat = material("#9b927c");
+    const points = [
+      new THREE.Vector3(12, terrainHeight(12, 0) + 0.25, 0),
+      new THREE.Vector3(65, terrainHeight(65, 20) + 0.25, 20),
+      new THREE.Vector3(115, terrainHeight(115, 35) + 0.25, 35),
+      new THREE.Vector3(180, terrainHeight(180, 45) + 0.25, 45)
+    ];
+    const road = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(points), 40, 4.2, 7, false), roadMat);
+    scene.add(road);
+    makeHouse(150, 70, 1.15, "#d6c9a8");
+    makeHouse(185, 10, 0.9, "#c6d0c0");
+    makeHouse(115, 105, 0.82, "#d8d4bd");
+    makeHouse(225, 100, 1.0, "#c5c8b5");
+    makeHouse(85, -25, 0.88, "#d6c3a5");
+    makeHouse(250, -25, 0.92, "#c7d0c5");
+    makeHouse(185, 155, 0.8, "#d5d0bd");
+    makeHouse(70, 150, 0.86, "#c9cbb9");
+  }
+
+  function makeFloatingIsland(x, y, z, scale, seedOffset) {
+    const group = new THREE.Group();
+    const rockMat = material("#657b70");
+    const grassMat = material("#477d59");
+    const upper = new THREE.Mesh(new THREE.CylinderGeometry(12 * scale, 8 * scale, 2.6 * scale, 9), grassMat);
+    upper.position.y = 0;
+    group.add(upper);
+    const underside = new THREE.Mesh(new THREE.ConeGeometry(10 * scale, 16 * scale, 9), rockMat);
+    underside.position.y = -8 * scale;
+    underside.rotation.y = 0.2;
+    group.add(underside);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(11.5 * scale, 11.5 * scale, 0.35 * scale, 9), material("#679365"));
+    top.position.y = 1.35 * scale;
+    group.add(top);
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2 + seedOffset;
+      const tree = new THREE.Group();
+      const trunk = new THREE.Mesh(new THREE.CylinderGeometry(.25 * scale, .38 * scale, 3.2 * scale, 6), material("#74533a"));
+      trunk.position.y = 2.8 * scale;
+      const crown = new THREE.Mesh(new THREE.ConeGeometry(1.65 * scale, 4.8 * scale, 7), material("#2f7653"));
+      crown.position.y = 5.7 * scale;
+      tree.add(trunk, crown);
+      tree.position.set(Math.cos(a) * 5 * scale, 1.3 * scale, Math.sin(a) * 5 * scale);
+      group.add(tree);
+    }
+    const crystal = new THREE.Mesh(new THREE.OctahedronGeometry(1.7 * scale), new THREE.MeshStandardMaterial({ color: "#a2e8dc", emissive: "#3b8f87", emissiveIntensity: 0.55, roughness: 0.25 }));
+    crystal.position.set(0, 3.2 * scale, 0);
+    group.add(crystal);
+    group.position.set(x, y, z);
+    group.rotation.y = seedOffset;
+    scene.add(group);
+    return group;
+  }
+
+  function makeSky() {
+    scene.background = new THREE.Color("#8eb9c1");
+    scene.fog = new THREE.FogExp2("#a5c9c6", 0.00048);
+    const starGeo = new THREE.BufferGeometry();
+    const starPositions = [];
+    for (let i = 0; i < 900; i++) {
+      const theta = random() * Math.PI * 2;
+      const phi = Math.acos(2 * random() - 1);
+      const radius = 1800;
+      starPositions.push(
+        radius * Math.sin(phi) * Math.cos(theta),
+        radius * Math.cos(phi) + 400,
+        radius * Math.sin(phi) * Math.sin(theta)
+      );
+    }
+    starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPositions, 3));
+    const stars = new THREE.Points(starGeo, new THREE.PointsMaterial({ color: "#e9f6f4", size: 2.1, transparent: true, opacity: 0.0 }));
+    scene.add(stars);
+  }
+
+  function makePlayer() {
+    player = new THREE.Group();
+    const skin = material("#d4ad8d");
+    const clothes = material("#263f48");
+    const accent = material("#9be4d4");
+    const legs = material("#1c3038");
+    const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.43, 0.72, 4, 8), clothes);
+    torso.position.y = 1.08;
+    const head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 10), skin);
+    head.position.y = 1.93;
+    const hair = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 8, 0, Math.PI * 2, 0, Math.PI * 0.55), material("#263033"));
+    hair.position.y = 2.03;
+    const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.34, 0.075, 6, 12), accent);
+    scarf.position.y = 1.53;
+    scarf.rotation.x = Math.PI / 2;
+    const legGeo = new THREE.CapsuleGeometry(0.15, 0.48, 3, 6);
+    const leftLeg = new THREE.Mesh(legGeo, legs);
+    leftLeg.position.set(-0.2, 0.38, 0);
+    const rightLeg = leftLeg.clone();
+    rightLeg.position.x = 0.2;
+    const armGeo = new THREE.CapsuleGeometry(0.12, 0.5, 3, 6);
+    const leftArm = new THREE.Mesh(armGeo, clothes);
+    leftArm.position.set(-0.52, 1.12, 0);
+    leftArm.rotation.z = -0.15;
+    const rightArm = leftArm.clone();
+    rightArm.position.x = 0.52;
+    rightArm.rotation.z = 0.15;
+    player.add(torso, head, hair, scarf, leftLeg, rightLeg, leftArm, rightArm);
+    player.position.set(0, terrainHeight(0, 0), 0);
+    playerVisual = player;
+    scene.add(player);
+  }
+
+  function setupLighting() {
+    const hemi = new THREE.HemisphereLight("#d9f2f0", "#52644c", 1.55);
+    scene.add(hemi);
+    const sun = new THREE.DirectionalLight("#fff1d2", 2.25);
+    sun.position.set(-420, 650, -280);
+    sun.castShadow = true;
+    sun.shadow.mapSize.set(1024, 1024);
+    sun.shadow.camera.left = -260;
+    sun.shadow.camera.right = 260;
+    sun.shadow.camera.top = 260;
+    sun.shadow.camera.bottom = -260;
+    sun.shadow.bias = -0.0002;
+    scene.add(sun);
+    const fill = new THREE.DirectionalLight("#91c9d3", 0.45);
+    fill.position.set(400, 150, 300);
+    scene.add(fill);
+  }
+
+  function init() {
+    scene = new THREE.Scene();
+    camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 5000);
+    renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.12;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    game.appendChild(renderer.domElement);
+    clock = new THREE.Clock();
+
+    makeSky();
+    setupLighting();
+    makeTerrain();
+    makeTreeAssets();
+    makeVillage();
+    for (let i = 0; i < 95; i++) {
+      const x = (random() - 0.5) * 1550;
+      const z = (random() - 0.5) * 1550;
+      if (terrainHeight(x, z) > 0 && Math.hypot(x, z) > 100) makeRock(x, z, 1 + random() * 3.5);
+    }
+    makeFloatingIsland(-175, 86, -80, 1.0, 0.4);
+    makeFloatingIsland(225, 115, -265, 0.72, 1.1);
+    makeFloatingIsland(420, 145, 160, 0.9, 2.2);
+    makePlayer();
+
+    camera.position.set(0, 5.5, 8);
+    camera.lookAt(0, 1.3, 0);
+    window.addEventListener("resize", onResize);
+    renderer.domElement.addEventListener("click", () => {
+      if (!isLocked && isRunning && !pauseScreen.classList.contains("hidden")) return;
+      if (!isLocked && isRunning) renderer.domElement.requestPointerLock?.();
     });
-    const sectionBars=section.lines.reduce((sum,_,i)=>sum+(Array.isArray(section.barsPerLine)?section.barsPerLine[i]:section.barsPerLine),0);
-    for(let b=0;b<sectionBars;b++){chords.push({start:barNumber*4,chord:section.chordSet[b%section.chordSet.length]});barNumber++;}
-  });
-  const totalBeats=cursor, totalBars=barNumber;
-  const playBtn=$("playBtn"),pauseBtn=$("pauseBtn"),stopBtn=$("stopBtn"),tempoInput=$("tempo"),volumeInput=$("volume"),visualizer=$("visualizer");
-  let audio=null,master=null,compressor=null,startedAt=0,offset=0,raf=0,active=false,scheduled=false,tempo=120,volume=.65;
-  function ensureAudio(){if(audio)return;const AC=window.AudioContext||window.webkitAudioContext;if(!AC)throw new Error("このブラウザはWeb Audio APIに対応していません。");audio=new AC();master=audio.createGain();master.gain.value=volume;compressor=audio.createDynamicsCompressor();compressor.threshold.value=-18;compressor.knee.value=18;compressor.ratio.value=4;compressor.attack.value=.004;compressor.release.value=.18;master.connect(compressor);compressor.connect(audio.destination);}
-  function tone(note,start,duration,wave,level,decay=true){
-    const osc=audio.createOscillator(),gain=audio.createGain();osc.type=wave;osc.frequency.setValueAtTime(freq(note),start);
-    gain.gain.setValueAtTime(.0001,start);gain.gain.linearRampToValueAtTime(level,start+.018);
-    if(decay){gain.gain.exponentialRampToValueAtTime(.0001,Math.max(start+.025,start+duration));}else{gain.gain.setValueAtTime(level*.72,Math.max(start+.025,start+duration-.05));gain.gain.linearRampToValueAtTime(.0001,start+duration);}
-    osc.connect(gain);gain.connect(master);osc.start(start);osc.stop(start+duration+.03);
+    document.addEventListener("pointerlockchange", onPointerLockChange);
+    document.addEventListener("mousemove", onMouseMove);
+    document.addEventListener("keydown", onKeyDown);
+    document.addEventListener("keyup", (event) => keys.delete(event.code));
+    startButton.addEventListener("click", enterWorld);
+    resumeButton.addEventListener("click", enterWorld);
+    viewButton.addEventListener("click", toggleView);
+    animate();
+    setTimeout(() => {
+      loading.classList.add("done");
+      setTimeout(() => loading.remove(), 450);
+    }, 450);
   }
-  function drum(start,type){
-    const osc=audio.createOscillator(),gain=audio.createGain();
-    if(type==="kick"){osc.type="sine";osc.frequency.setValueAtTime(125,start);osc.frequency.exponentialRampToValueAtTime(42,start+.13);gain.gain.setValueAtTime(.55,start);gain.gain.exponentialRampToValueAtTime(.001,start+.18);}
-    else if(type==="snare"){osc.type="triangle";osc.frequency.setValueAtTime(190,start);gain.gain.setValueAtTime(.18,start);gain.gain.exponentialRampToValueAtTime(.001,start+.12);}
-    else{osc.type="square";osc.frequency.setValueAtTime(7500,start);gain.gain.setValueAtTime(.045,start);gain.gain.exponentialRampToValueAtTime(.001,start+.035);}
-    osc.connect(gain);gain.connect(master);osc.start(start);osc.stop(start+(type==="hat"?.04:.2));
+
+  function enterWorld() {
+    isRunning = true;
+    startScreen.classList.add("hidden");
+    pauseScreen.classList.add("hidden");
+    renderer.domElement.requestPointerLock?.();
+    showToast("NEXUS WORLDへようこそ。自由に探索しよう。");
   }
-  function schedule(fromBeat,base){
-    const sec=60/tempo;
-    melody.forEach(n=>{if(n.start+n.beats<=fromBeat)return;const start=base+Math.max(0,n.start-fromBeat)*sec;const dur=Math.max(.08,(n.start+n.beats-Math.max(n.start,fromBeat))*sec);tone(n.note,start,dur,"triangle",.27,false);});
-    chords.forEach(c=>{if(c.start+4<=fromBeat)return;const start=base+Math.max(0,c.start-fromBeat)*sec;const dur=(c.start+4-Math.max(c.start,fromBeat))*sec;chordNotes[c.chord].forEach((note,i)=>tone(note,start,dur,"sine",i===0?.065:.045,false));});
-    chords.forEach(c=>{for(const beat of [0,2]){const at=c.start+beat;if(at<fromBeat)continue;tone(roots[c.chord],base+(at-fromBeat)*sec,.19,"triangle",.18,true);}});
-    for(let b=Math.floor(fromBeat/4);b<totalBars;b++){
-      for(let beat=0;beat<4;beat++){const at=b*4+beat;if(at<fromBeat)continue;const t=base+(at-fromBeat)*sec;
-        if(beat===0||beat===2)drum(t,"kick");
-        if(beat===1||beat===3)drum(t,"snare");
-        drum(t,"hat");
-        if(beat%2===1)drum(t+sec*.5,"hat");
-      }
+
+  function onPointerLockChange() {
+    isLocked = document.pointerLockElement === renderer.domElement;
+    if (isLocked) {
+      isRunning = true;
+      startScreen.classList.add("hidden");
+      pauseScreen.classList.add("hidden");
+    } else if (isRunning) {
+      isRunning = false;
+      pauseScreen.classList.remove("hidden");
+      keys.clear();
     }
   }
-  function currentBeat(){return Math.min(totalBeats,offset+(active?(audio.currentTime-startedAt)*tempo/60:0));}
-  function timeText(s){s=Math.floor(s);return String(Math.floor(s/60)).padStart(2,"0")+":"+String(s%60).padStart(2,"0");}
-  function setState(state){playBtn.disabled=state==="playing";pauseBtn.disabled=state!=="playing";stopBtn.disabled=state==="ready";$("status").textContent=state==="playing"?"NOW PLAYING":state==="paused"?"PAUSED":"READY TO PLAY";visualizer.classList.toggle("playing",state==="playing");}
-  function render(){
-    const beat=currentBeat(),ratio=beat/totalBeats;
-    $("progress").style.width=(ratio*100)+"%";
-    $("timeLabel").textContent=timeText(beat*60/tempo)+" / "+timeText(totalBeats*60/tempo);
-    const note=melody.find(n=>beat>=n.start&&beat<n.start+n.beats);
-    if(note){$("currentNote").textContent=note.note;$("barCount").textContent="BAR "+String(note.bar).padStart(3,"0")+" / "+String(totalBars).padStart(3,"0");}
-    const lyric=lyricSpans.find(x=>beat>=x.start&&beat<x.end);
-    if(lyric){$("sectionTitle").textContent=sections[lyric.section].name;$("currentLyric").textContent=lyric.text;const next=lyricSpans[lyricSpans.indexOf(lyric)+1];$("lyricNext").textContent=next? "NEXT: "+next.text:"END OF SONG";document.querySelectorAll("#sectionList span").forEach((el,i)=>el.classList.toggle("active",i===lyric.section));}
-    if(active&&beat>=totalBeats){finish();return;}if(active)raf=requestAnimationFrame(render);
+
+  function onMouseMove(event) {
+    if (!isLocked) return;
+    yaw -= event.movementX * 0.0022;
+    pitch = clamp(pitch - event.movementY * 0.0018, -0.75, 0.48);
   }
-  function closeAudio(){if(audio)audio.close().catch(()=>{});audio=null;master=null;compressor=null;scheduled=false;}
-  function resetDisplay(){ $("progress").style.width="0%";$("timeLabel").textContent="00:00 / "+timeText(totalBeats*60/tempo);$("currentNote").textContent="C4";$("barCount").textContent="BAR 001 / "+String(totalBars).padStart(3,"0");$("sectionTitle").textContent="Intro";$("currentLyric").textContent=lyricSpans[0].text;$("lyricNext").textContent="NEXT: "+lyricSpans[1].text;document.querySelectorAll("#sectionList span").forEach((el,i)=>el.classList.toggle("active",i===0));}
-  function finish(){active=false;offset=totalBeats;cancelAnimationFrame(raf);closeAudio();setState("ready");$("progress").style.width="100%";$("timeLabel").textContent=timeText(totalBeats*60/tempo)+" / "+timeText(totalBeats*60/tempo);$("currentNote").textContent="C5";$("barCount").textContent="BAR "+String(totalBars).padStart(3,"0")+" / "+String(totalBars).padStart(3,"0");}
-  async function play(){try{if(offset>=totalBeats){offset=0;resetDisplay();}ensureAudio();await audio.resume();if(audio.state!=="running")throw new Error("音声エンジンを起動できません。ページを再読み込みして再試行してください。");if(!scheduled){const t=audio.currentTime+.08;const osc=audio.createOscillator(),g=audio.createGain();osc.type="sine";osc.frequency.value=660;g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.12,t+.02);g.gain.exponentialRampToValueAtTime(.0001,t+.32);osc.connect(g);g.connect(master);osc.start(t);osc.stop(t+.34);schedule(offset,t+.02);scheduled=true;}startedAt=audio.currentTime;active=true;setState("playing");cancelAnimationFrame(raf);render();}catch(e){active=false;setState("ready");$("status").textContent="AUDIO ERROR: "+(e.message||"再生できません");console.error(e);}}
-  async function pause(){if(!active)return;offset=currentBeat();active=false;cancelAnimationFrame(raf);if(audio)await audio.suspend();setState("paused");}
-  function stop(){active=false;offset=0;cancelAnimationFrame(raf);closeAudio();setState("ready");resetDisplay();}
-  playBtn.addEventListener("click",()=>{if(!active)play();});pauseBtn.addEventListener("click",pause);stopBtn.addEventListener("click",stop);
-  tempoInput.addEventListener("input",()=>{const next=+tempoInput.value;if(active||scheduled)stop();tempo=next;$("tempoValue").textContent=tempo+" BPM";resetDisplay();});
-  volumeInput.addEventListener("input",()=>{volume=+volumeInput.value/100;$("volumeValue").textContent=volumeInput.value+"%";if(master&&audio)master.gain.setTargetAtTime(volume,audio.currentTime,.025);});
-  $("timeLabel").textContent="00:00 / "+timeText(totalBeats*60/tempo);
-  $("tempoValue").textContent=tempo+" BPM";$("volumeValue").textContent="65%";
-  resetDisplay();
+
+  function onKeyDown(event) {
+    if (["Space", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"].includes(event.code)) event.preventDefault();
+    keys.add(event.code);
+    if (event.code === "KeyV" && !event.repeat) toggleView();
+    if (event.code === "Escape" && isLocked) document.exitPointerLock?.();
+    if (event.code === "Space" && onGround && isRunning) {
+      verticalVelocity = 8.5;
+      onGround = false;
+    }
+  }
+
+  function toggleView() {
+    firstPerson = !firstPerson;
+    if (playerVisual) playerVisual.visible = !firstPerson;
+    viewButton.textContent = firstPerson ? "VIEW: FIRST PERSON" : "VIEW: THIRD PERSON";
+    showToast(firstPerson ? "一人称視点" : "三人称視点");
+  }
+
+  function showToast(message) {
+    toast.textContent = message;
+    toast.classList.add("show");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toast.classList.remove("show"), 2200);
+  }
+
+  function updatePlayer(delta) {
+    if (!isRunning) return;
+    const forward = (keys.has("KeyW") || keys.has("ArrowUp") ? 1 : 0) - (keys.has("KeyS") || keys.has("ArrowDown") ? 1 : 0);
+    const sideways = (keys.has("KeyD") || keys.has("ArrowRight") ? 1 : 0) - (keys.has("KeyA") || keys.has("ArrowLeft") ? 1 : 0);
+    moveDirection.set(-Math.sin(yaw), 0, -Math.cos(yaw));
+    const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
+    const direction = new THREE.Vector3().addScaledVector(moveDirection, forward).addScaledVector(right, sideways);
+    if (direction.lengthSq() > 0) {
+      direction.normalize();
+      const sprint = keys.has("ShiftLeft") || keys.has("ShiftRight");
+      const speed = sprint ? 19 : 9.5;
+      player.position.addScaledVector(direction, speed * delta);
+      player.rotation.y = Math.atan2(direction.x, direction.z) + Math.PI;
+    }
+    verticalVelocity -= 22 * delta;
+    player.position.y += verticalVelocity * delta;
+    const ground = terrainHeight(player.position.x, player.position.z);
+    if (player.position.y <= ground) {
+      player.position.y = ground;
+      verticalVelocity = 0;
+      onGround = true;
+    }
+    const distance = Math.hypot(player.position.x, player.position.z);
+    if (distance > 1040) {
+      const factor = 1040 / distance;
+      player.position.x *= factor;
+      player.position.z *= factor;
+    }
+  }
+
+  function updateCamera() {
+    if (!player) return;
+    const eye = player.position.clone().add(new THREE.Vector3(0, firstPerson ? 1.62 : 1.45, 0));
+    if (firstPerson) {
+      camera.position.copy(eye);
+      const look = new THREE.Vector3(
+        -Math.sin(yaw) * Math.cos(pitch),
+        Math.sin(pitch),
+        -Math.cos(yaw) * Math.cos(pitch)
+      );
+      camera.lookAt(eye.clone().add(look));
+    } else {
+      const distance = 7.5;
+      const horizontal = distance * Math.cos(pitch);
+      camera.position.set(
+        eye.x + Math.sin(yaw) * horizontal,
+        eye.y + 3.0 - Math.sin(pitch) * distance,
+        eye.z + Math.cos(yaw) * horizontal
+      );
+      camera.lookAt(eye.clone().add(new THREE.Vector3(-Math.sin(yaw) * 2, 0.25, -Math.cos(yaw) * 2)));
+    }
+    compassNeedle.style.transform = `rotate(${-yaw}rad)`;
+  }
+
+  function updateWorld(delta) {
+    worldClock = (worldClock + delta * 0.018) % 24;
+    const hour = Math.floor(worldClock);
+    const minute = Math.floor((worldClock - hour) * 60);
+    worldTime.textContent = String(hour).padStart(2, "0") + ":" + String(minute).padStart(2, "0");
+    const x = Math.round(player.position.x);
+    const z = Math.round(player.position.z);
+    coordinates.textContent = `X ${x} · Z ${z}`;
+    const height = terrainHeight(x, z);
+    if (height > 44) regionName.textContent = "MISTY HIGHLANDS";
+    else if (Math.hypot(x, z) < 270) regionName.textContent = "GREENHILL VILLAGE";
+    else if (x < -300 && z < -280) regionName.textContent = "ANCIENT FOREST";
+    else if (Math.hypot(x, z) > 760) regionName.textContent = "COASTAL FRONTIER";
+    else if (Math.abs(x) > 250) regionName.textContent = "WILDERNESS";
+    else regionName.textContent = "GREENHILL PLAINS";
+  }
+
+  function onResize() {
+    if (!camera || !renderer) return;
+    camera.aspect = window.innerWidth / window.innerHeight;
+    camera.updateProjectionMatrix();
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
+  }
+
+  function animate() {
+    requestAnimationFrame(animate);
+    const delta = Math.min(clock.getDelta(), 0.04);
+    updatePlayer(delta);
+    if (player) {
+      updateCamera();
+      updateWorld(delta);
+    }
+    renderer.render(scene, camera);
+  }
+
+  try {
+    init();
+  } catch (error) {
+    console.error(error);
+    loading.innerHTML = "<strong>WORLD INITIALIZATION FAILED</strong><span>WebGLまたはThree.js CDNを確認してください。</span>";
+  }
 })();
