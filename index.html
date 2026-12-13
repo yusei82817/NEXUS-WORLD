@@ -1,0 +1,92 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080b18">
+  <title>NEXUS WORLD | Melody Guide</title>
+  <link rel="stylesheet" href="./style.css">
+  <script src="./script.js" defer></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="topbar">
+      <a class="brand" href="./">NEXUS<span>WORLD</span></a>
+      <span class="tag">MUSIC LAB / 001</span>
+    </header>
+
+    <section class="hero">
+      <p class="eyebrow">ORIGINAL THEME SONG</p>
+      <h1>NEXUS <span>WORLD</span></h1>
+      <p class="subtitle">BEYOND THE HORIZON</p>
+      <p class="intro">A first melody sketch for Grin. A new world begins with one note.</p>
+    </section>
+
+    <section class="player panel" aria-label="メロディプレイヤー">
+      <div class="section-head">
+        <div>
+          <p class="eyebrow">GUIDE MELODY</p>
+          <h2>Chorus / Full 16 bars</h2>
+        </div>
+        <span class="key-pill">C MAJOR</span>
+      </div>
+
+      <div class="visualizer" id="visualizer" aria-label="再生中の音符">
+        <div class="orb orb-a"></div><div class="orb orb-b"></div>
+        <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        <div class="now">
+          <span id="status">READY TO PLAY</span>
+          <strong id="currentNote">C</strong>
+          <small id="barCount">BAR 01 / 16</small>
+        </div>
+      </div>
+
+      <div class="progress-wrap">
+        <div class="progress-label"><span>PLAYBACK</span><span id="timeLabel">00:00 / 00:32</span></div>
+        <div class="progress-track"><div id="progress"></div></div>
+      </div>
+
+      <div class="transport">
+        <button id="playBtn" class="primary"><span class="play-icon">▶</span> PLAY</button>
+        <button id="pauseBtn" class="secondary" disabled>Ⅱ PAUSE</button>
+        <button id="stopBtn" class="secondary" disabled>■ STOP</button>
+      </div>
+
+      <div class="controls">
+        <label class="control">
+          <span>TEMPO <b id="tempoValue">120 BPM</b></span>
+          <input id="tempo" type="range" min="80" max="160" value="120">
+        </label>
+        <label class="control">
+          <span>VOLUME <b id="volumeValue">65%</b></span>
+          <input id="volume" type="range" min="0" max="100" value="65">
+        </label>
+      </div>
+      <p class="hint">※ 再生ボタンを押すとブラウザ内で音が鳴ります。音声ファイルの読み込みは不要です。</p>
+    </section>
+
+    <section class="details">
+      <article class="panel detail-card">
+        <p class="eyebrow">ARRANGEMENT</p>
+        <h3>Sound profile</h3>
+        <ul>
+          <li><span>Key</span><b>C Major / ハ長調</b></li>
+          <li><span>Tempo</span><b>120 BPM</b></li>
+          <li><span>Time</span><b>4/4</b></li>
+          <li><span>Range</span><b>C4 – E5</b></li>
+          <li><span>Voice image</span><b>Androgynous / Clear</b></li>
+        </ul>
+      </article>
+      <article class="panel detail-card">
+        <p class="eyebrow">NEXT STAGE</p>
+        <h3>From melody to song</h3>
+        <p class="detail-copy">このページは歌唱メロディの初期スケッチです。歌詞の音節に合わせた音符の調整、コード伴奏、MIDI書き出しへ発展できます。</p>
+        <div class="stage">01 <span>MELODY GUIDE</span><b>ACTIVE</b></div>
+        <div class="stage muted">02 <span>CHORD ARRANGEMENT</span><b>PLANNED</b></div>
+        <div class="stage muted">03 <span>VOCAL GUIDE</span><b>PLANNED</b></div>
+      </article>
+    </section>
+    <footer> NEXUS WORLD MUSIC LAB <span>·</span> MADE FOR THE NEXT HORIZON</footer>
+  </main>
+</body>
+</html>
