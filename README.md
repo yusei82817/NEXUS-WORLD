@@ -1,15 +1,20 @@
-# NEXUS WORLD — Open World Prototype
+# NEXUS WORLD — Yaizu City Prototype
 
-NEXUS WORLD is being rebuilt from a browser-based music guide into a 3D open-world exploration prototype for the NESA EXAS project.
+NEXUS WORLD is the open-world foundation for the NESA EXAS project.
 
-## Current prototype
+## Current build: Yaizu City
 
-- Procedurally generated rolling terrain, hills, coastline and sea
-- Forests, rocks, a small village and floating islands
+The first detailed area is a browser-based, stylized prototype of Yaizu City, Shizuoka, Japan.
+
+- A broad Suruga Bay coastline and sandy shore
+- A simplified Yaizu Port with quays, piers, warehouses and small fishing vessels
+- A station district, rail corridor, road grid and low-rise urban blocks
+- Gentle northern terrain and a tree belt
 - Third-person and first-person camera modes
 - WASD movement, mouse camera control, jumping and sprinting
 - Region, coordinates, compass and in-world clock HUD
-- Browser-native delivery with HTML, CSS, JavaScript and Three.js
+
+**Geographic accuracy note:** this build uses a hand-authored first-pass layout for gameplay prototyping. It is not yet an exact reproduction of surveyed coastlines, road alignments, parcels or individual buildings. The next data pass can use the Yaizu City open-data catalog and official Geospatial Information Authority of Japan (GSI) base-map/elevation data.
 
 ## Controls
 
@@ -22,20 +27,19 @@ NEXUS WORLD is being rebuilt from a browser-based music guide into a 3D open-wor
 | V | Switch first-/third-person view |
 | Esc | Pause / release mouse |
 
-Click **ENTER WORLD** to begin. The game uses pointer lock, so the mouse is captured while exploring.
-
 ## Run
 
-Open the repository through GitHub Pages or another static web host. The Three.js module is loaded from jsDelivr, so an internet connection is required.
+Open the repository through GitHub Pages or another static web host. Three.js is loaded from jsDelivr, so an internet connection is required. No build step or Node.js is required.
 
-No build step, Node.js, or local server setup is required for the published static site.
+## Data references for future accurate mapping
 
-## Project direction
+- Yaizu City open data: https://www.city.yaizu.lg.jp/life/digital-cityoffice/open-data.html
+- Yaizu City topographic map downloads: https://www.city.yaizu.lg.jp/life/sumai-kenchiku/tochi/tikeizukoukai.html
+- GSI Fundamental Geospatial Data: https://service.gsi.go.jp/kiban/
+- GSI base-map data description: https://service.gsi.go.jp/kiban/app/help/
 
-This is an initial playable foundation, not the completed NESA EXAS universe. Future systems can be layered onto the world: streamed regions, detailed real-world-inspired locations, editable interiors, player housing, NPCs, creatures, vehicles, creation tools and multiplayer.
-
-The current terrain is procedural and stylized. It does not yet reproduce real-world geography or real buildings.
+Check each dataset's terms and attribution requirements before redistribution or commercial use.
 
 ## Performance
 
-The renderer caps device pixel ratio at 1.5 and uses instanced foliage to keep the prototype relatively lightweight. Performance will still depend on the browser and graphics hardware.
+The terrain mesh uses a moderate grid and city buildings use instancing to reduce draw calls. Performance still depends on the browser and graphics hardware.
