@@ -1,4 +1,5 @@
 import * as THREE from "three";
+import { buildYaizuWorld, yaizuTerrainHeight } from "./yaizu-world.js";
 
 (() => {
   "use strict";
@@ -28,7 +29,7 @@ import * as THREE from "three";
   let worldClock = 10.5;
   let toastTimer = 0;
   const keys = new Set();
-  const worldSize = 2200;
+  const worldSize = 5600;
   const playerHeight = 1.7;
   const moveDirection = new THREE.Vector3();
   const cameraTarget = new THREE.Vector3();
@@ -48,20 +49,7 @@ import * as THREE from "three";
   };
   const random = seeded(20261213);
 
-  function terrainHeight(x, z) {
-    const distance = Math.sqrt(x * x + z * z);
-    const edge = 1 - smooth(760, 1080, distance);
-    const rolling =
-      Math.sin(x * 0.008) * 2.7 +
-      Math.cos(z * 0.009) * 2.1 +
-      Math.sin((x + z) * 0.014) * 1.25 +
-      Math.cos((x - z) * 0.022) * 0.65;
-    const hillA = 19 * Math.exp(-(((x - 360) ** 2) / 90000 + ((z + 260) ** 2) / 150000));
-    const hillB = 13 * Math.exp(-(((x + 390) ** 2) / 120000 + ((z - 260) ** 2) / 110000));
-    const mountain = 72 * Math.exp(-(((x + 260) ** 2) / 190000 + ((z + 620) ** 2) / 95000));
-    const ridge = 13 * Math.max(0, Math.sin((x + z * 0.45) * 0.006)) * Math.exp(-(((x + 250) ** 2) / 500000 + ((z + 530) ** 2) / 250000));
-    return -12 + edge * (15 + rolling + hillA + hillB + mountain + ridge);
-  }
+  function terrainHeight(x, z) { return yaizuTerrainHeight(x, z); }
 
   function material(color, roughness = 1, extra = {}) {
     return new THREE.MeshStandardMaterial({ color, roughness, ...extra });
@@ -291,7 +279,7 @@ import * as THREE from "three";
     rightArm.position.x = 0.52;
     rightArm.rotation.z = 0.15;
     player.add(torso, head, hair, scarf, leftLeg, rightLeg, leftArm, rightArm);
-    player.position.set(0, terrainHeight(0, 0), 0);
+    player.position.set(0, terrainHeight(0, 360), 360);
     playerVisual = player;
     scene.add(player);
   }
@@ -316,7 +304,7 @@ import * as THREE from "three";
 
   function init() {
     scene = new THREE.Scene();
-    camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 5000);
+    camera = new THREE.PerspectiveCamera(68, window.innerWidth / window.innerHeight, 0.1, 9000);
     renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: "high-performance" });
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(window.innerWidth, window.innerHeight);
@@ -330,21 +318,11 @@ import * as THREE from "three";
 
     makeSky();
     setupLighting();
-    makeTerrain();
-    makeTreeAssets();
-    makeVillage();
-    for (let i = 0; i < 95; i++) {
-      const x = (random() - 0.5) * 1550;
-      const z = (random() - 0.5) * 1550;
-      if (terrainHeight(x, z) > 0 && Math.hypot(x, z) > 100) makeRock(x, z, 1 + random() * 3.5);
-    }
-    makeFloatingIsland(-175, 86, -80, 1.0, 0.4);
-    makeFloatingIsland(225, 115, -265, 0.72, 1.1);
-    makeFloatingIsland(420, 145, 160, 0.9, 2.2);
+    buildYaizuWorld(scene, THREE);
     makePlayer();
 
-    camera.position.set(0, 5.5, 8);
-    camera.lookAt(0, 1.3, 0);
+    camera.position.set(0, 365, 368);
+    camera.lookAt(0, 361, 360);
     window.addEventListener("resize", onResize);
     renderer.domElement.addEventListener("click", () => {
       if (!isLocked && isRunning && !pauseScreen.classList.contains("hidden")) return;
@@ -438,12 +416,9 @@ import * as THREE from "three";
       verticalVelocity = 0;
       onGround = true;
     }
-    const distance = Math.hypot(player.position.x, player.position.z);
-    if (distance > 1040) {
-      const factor = 1040 / distance;
-      player.position.x *= factor;
-      player.position.z *= factor;
-    }
+    if (Math.abs(player.position.x) > 2700) player.position.x = Math.sign(player.position.x) * 2700;
+    if (player.position.z < -1350) player.position.z = -1350;
+    if (player.position.z > 2700) player.position.z = 2700;
   }
 
   function updateCamera() {
@@ -479,12 +454,11 @@ import * as THREE from "three";
     const z = Math.round(player.position.z);
     coordinates.textContent = `X ${x} · Z ${z}`;
     const height = terrainHeight(x, z);
-    if (height > 44) regionName.textContent = "MISTY HIGHLANDS";
-    else if (Math.hypot(x, z) < 270) regionName.textContent = "GREENHILL VILLAGE";
-    else if (x < -300 && z < -280) regionName.textContent = "ANCIENT FOREST";
-    else if (Math.hypot(x, z) > 760) regionName.textContent = "COASTAL FRONTIER";
-    else if (Math.abs(x) > 250) regionName.textContent = "WILDERNESS";
-    else regionName.textContent = "GREENHILL PLAINS";
+    if (z < -720) regionName.textContent = "YAIZU PORT & COAST";
+    else if (z > 1500) regionName.textContent = "NORTH YAIZU HILLS";
+    else if (Math.abs(x) < 260 && z > 240 && z < 620) regionName.textContent = "YAIZU STATION";
+    else if (z > -720 && z < 260) regionName.textContent = "YAIZU CITY";
+    else regionName.textContent = "YAIZU URBAN AREA";
   }
 
   function onResize() {
