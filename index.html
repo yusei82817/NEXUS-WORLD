@@ -4,7 +4,8 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#080b18">
-  <title>NEXUS WORLD | Melody Guide</title>
+  <meta name="description" content="NEXUS WORLD - Beyond the Horizon. Grin's original theme song full-length melody guide.">
+  <title>NEXUS WORLD | Full Song Guide</title>
   <link rel="stylesheet" href="./style.css">
   <script src="./script.js" defer></script>
 </head>
@@ -12,37 +13,43 @@
   <main class="shell">
     <header class="topbar">
       <a class="brand" href="./">NEXUS<span>WORLD</span></a>
-      <span class="tag">MUSIC LAB / 001</span>
+      <span class="tag">MUSIC LAB / FULL VERSION</span>
     </header>
 
     <section class="hero">
-      <p class="eyebrow">ORIGINAL THEME SONG</p>
+      <p class="eyebrow">GRIN ORIGINAL THEME SONG</p>
       <h1>NEXUS <span>WORLD</span></h1>
       <p class="subtitle">BEYOND THE HORIZON</p>
-      <p class="intro">A first melody sketch for Grin. A new world begins with one note.</p>
+      <p class="intro">A world made by us. A future connected by music.</p>
     </section>
 
-    <section class="player panel" aria-label="メロディプレイヤー">
+    <section class="player panel" aria-label="フル尺楽曲プレイヤー">
       <div class="section-head">
         <div>
-          <p class="eyebrow">GUIDE MELODY</p>
-          <h2>Chorus / Full 16 bars</h2>
+          <p class="eyebrow">FULL SONG / SYNTH GUIDE</p>
+          <h2 id="sectionTitle">Intro</h2>
         </div>
         <span class="key-pill">C MAJOR</span>
       </div>
 
-      <div class="visualizer" id="visualizer" aria-label="再生中の音符">
+      <div class="visualizer" id="visualizer">
         <div class="orb orb-a"></div><div class="orb orb-b"></div>
         <div class="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
         <div class="now">
           <span id="status">READY TO PLAY</span>
-          <strong id="currentNote">C</strong>
-          <small id="barCount">BAR 01 / 16</small>
+          <strong id="currentNote">C4</strong>
+          <small id="barCount">BAR 001 / 096</small>
         </div>
       </div>
 
+      <div class="lyric-panel">
+        <span class="lyric-label">NOW SINGING</span>
+        <p id="currentLyric">まだ見ぬ世界の、その向こうへ</p>
+        <small id="lyricNext">新しい扉が開いてゆく</small>
+      </div>
+
       <div class="progress-wrap">
-        <div class="progress-label"><span>PLAYBACK</span><span id="timeLabel">00:00 / 00:32</span></div>
+        <div class="progress-label"><span>PLAYBACK</span><span id="timeLabel">00:00 / 03:12</span></div>
         <div class="progress-track"><div id="progress"></div></div>
       </div>
 
@@ -53,40 +60,47 @@
       </div>
 
       <div class="controls">
-        <label class="control">
-          <span>TEMPO <b id="tempoValue">120 BPM</b></span>
-          <input id="tempo" type="range" min="80" max="160" value="120">
-        </label>
-        <label class="control">
-          <span>VOLUME <b id="volumeValue">65%</b></span>
-          <input id="volume" type="range" min="0" max="100" value="65">
-        </label>
+        <label class="control"><span>TEMPO <b id="tempoValue">120 BPM</b></span><input id="tempo" type="range" min="80" max="160" value="120"></label>
+        <label class="control"><span>VOLUME <b id="volumeValue">65%</b></span><input id="volume" type="range" min="0" max="100" value="65"></label>
       </div>
-      <p class="hint">※ 再生ボタンを押すとブラウザ内で音が鳴ります。音声ファイルの読み込みは不要です。</p>
+      <p class="hint">再生にはブラウザのWeb Audio APIを使用します。音声ファイルの読み込みは不要です。</p>
     </section>
 
     <section class="details">
       <article class="panel detail-card">
         <p class="eyebrow">ARRANGEMENT</p>
-        <h3>Sound profile</h3>
+        <h3>Song profile</h3>
         <ul>
           <li><span>Key</span><b>C Major / ハ長調</b></li>
-          <li><span>Tempo</span><b>120 BPM</b></li>
+          <li><span>Tempo</span><b>120 BPM（変更可能）</b></li>
           <li><span>Time</span><b>4/4</b></li>
-          <li><span>Range</span><b>C4 – E5</b></li>
-          <li><span>Voice image</span><b>Androgynous / Clear</b></li>
+          <li><span>Structure</span><b>8 sections / 96 bars</b></li>
+          <li><span>Vocal range</span><b>目安 C4 – G5</b></li>
+          <li><span>Guide voice</span><b>Androgynous / Clear</b></li>
         </ul>
       </article>
       <article class="panel detail-card">
-        <p class="eyebrow">NEXT STAGE</p>
-        <h3>From melody to song</h3>
-        <p class="detail-copy">このページは歌唱メロディの初期スケッチです。歌詞の音節に合わせた音符の調整、コード伴奏、MIDI書き出しへ発展できます。</p>
-        <div class="stage">01 <span>MELODY GUIDE</span><b>ACTIVE</b></div>
-        <div class="stage muted">02 <span>CHORD ARRANGEMENT</span><b>PLANNED</b></div>
-        <div class="stage muted">03 <span>VOCAL GUIDE</span><b>PLANNED</b></div>
+        <p class="eyebrow">INSTRUMENTS</p>
+        <h3>Browser arrangement</h3>
+        <ul>
+          <li><span>Lead</span><b>Triangle synth</b></li>
+          <li><span>Chords</span><b>Soft synth pad</b></li>
+          <li><span>Bass</span><b>Plucked synth bass</b></li>
+          <li><span>Drums</span><b>Kick / Snare / Hi-hat</b></li>
+          <li><span>Engine</span><b>Web Audio API</b></li>
+        </ul>
       </article>
     </section>
-    <footer> NEXUS WORLD MUSIC LAB <span>·</span> MADE FOR THE NEXT HORIZON</footer>
+
+    <section class="panel structure-card">
+      <p class="eyebrow">TRACK STRUCTURE</p>
+      <h3>Beyond the Horizon</h3>
+      <div id="sectionList" class="section-list">
+        <span>INTRO</span><span>VERSE 1</span><span>PRE-CHORUS</span><span>CHORUS</span><span>VERSE 2</span><span>BRIDGE</span><span>FINAL CHORUS</span><span>OUTRO</span>
+      </div>
+      <p class="detail-copy">歌詞の各行にメロディを割り当てたフル尺のガイドアレンジです。音程・伴奏は作曲用の初稿であり、実際の歌唱に合わせて調整できます。</p>
+    </section>
+    <footer>NEXUS WORLD MUSIC LAB <span>·</span> MADE FOR THE NEXT HORIZON</footer>
   </main>
 </body>
 </html>
