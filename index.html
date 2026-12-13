@@ -4,28 +4,28 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#08131c">
-  <meta name="description" content="NESA EXAS - 日本列島を舞台にしたオープンワールド。">
-  <title>NESA EXAS | JAPAN WORLD</title>
+  <meta name="description" content="NESA EXAS - Italy World 3D exploration prototype.">
+  <title>NESA EXAS | ITALY WORLD</title>
   <link rel="stylesheet" href="./style.css">
   <script type="importmap">
     { "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }
   </script>
-  <script type="module" src="./japan-world.js"></script>
+  <script type="module" src="./italy-world.js"></script>
 </head>
 <body>
-  <div id="game" aria-label="NESA EXAS 日本列島3Dワールド"></div>
+  <div id="game" aria-label="NESA EXAS イタリア3Dワールド"></div>
 
   <div class="top-hud">
     <a class="brand" href="./" aria-label="NESA EXAS">NESA<span>EXAS</span></a>
-    <div class="world-status"><i></i><span>JAPAN ARCHIPELAGO</span><b>OPEN WORLD</b></div>
+    <div class="world-status"><i></i><span>ITALIAN PENINSULA</span><b>OPEN WORLD</b></div>
     <button id="viewButton" class="hud-button" type="button">VIEW: FOLLOW</button>
   </div>
 
   <div class="left-hud">
     <div class="location-card">
       <span class="eyebrow">CURRENT REGION</span>
-      <strong id="regionName">日本列島</strong>
-      <small id="coordinates">138.323°E · 34.867°N</small>
+      <strong id="regionName">Lazio</strong>
+      <small id="coordinates">12.496°E · 41.903°N</small>
     </div>
     <div class="compass" aria-label="方角">
       <span>N</span><div class="compass-ring"><i id="compassNeedle"></i></div><small>S</small>
@@ -34,12 +34,12 @@
 
   <div class="right-hud">
     <div class="time-card"><span class="sun-icon">☀</span><div><small>WORLD TIME</small><strong>10:30</strong></div></div>
-    <div class="objective"><span class="objective-dot"></span><div><small>JAPAN WORLD</small><strong>列島を自由に探索</strong></div></div>
+    <div class="objective"><span class="objective-dot"></span><div><small>ITALY WORLD</small><strong>Explore the peninsula</strong></div></div>
   </div>
 
-  <aside class="minimap-panel" aria-label="日本列島ミニマップ">
-    <div class="minimap-heading"><span>WORLD MAP</span><b>JAPAN</b></div>
-    <canvas id="minimapCanvas" width="440" height="332" aria-label="日本列島と現在位置"></canvas>
+  <aside class="minimap-panel" aria-label="Italy minimap">
+    <div class="minimap-heading"><span>WORLD MAP</span><b>ITALY</b></div>
+    <canvas id="minimapCanvas" width="440" height="332" aria-label="Italy and player location"></canvas>
     <div class="minimap-footer"><span><i class="map-player-dot"></i> YOU</span><span>N ↑</span></div>
   </aside>
 
@@ -52,22 +52,22 @@
       <span><kbd>V</kbd> VIEW</span>
       <span><kbd>ESC</kbd> PAUSE</span>
     </div>
-    <div class="bottom-brand">NESA EXAS <i>·</i> JAPAN WORLD PROTOTYPE</div>
+    <div class="bottom-brand">NESA EXAS <i>·</i> ITALY WORLD PROTOTYPE</div>
   </div>
 
   <section id="startScreen" class="screen">
     <div class="start-card">
       <div class="start-kicker"><span></span> A WORLD WITHOUT BOUNDARIES</div>
       <p class="start-overline">NESA EXAS PROJECT</p>
-      <h1>JAPAN <em>WORLD</em></h1>
-      <p class="start-subtitle">THE ARCHIPELAGO, REIMAGINED</p>
+      <h1>ITALY <em>WORLD</em></h1>
+      <p class="start-subtitle">THE MEDITERRANEAN, REIMAGINED</p>
       <div class="start-divider"></div>
-      <p class="start-copy">北海道から沖縄まで。<br>日本列島をひとつの巨大な探索世界へ。</p>
+      <p class="start-copy">アルプスから地中海へ。<br>イタリア半島と島々を探索する世界。</p>
       <button id="startButton" class="start-button" type="button" disabled><span>ENTER WORLD</span><b>↗</b></button>
-      <p id="loadStatus" class="dm-status">日本列島の地形データを準備しています...</p>
+      <p id="loadStatus" class="dm-status">イタリアの地理データを準備しています...</p>
       <p class="start-note">WASDで移動 · マウスで視点操作 · ホイールでズーム</p>
     </div>
-    <div class="screen-corner">NESA EXAS <span>JAPAN WORLD BUILD 0.1</span></div>
+    <div class="screen-corner">NESA EXAS <span>ITALY WORLD BUILD 0.2</span></div>
   </section>
 
   <section id="pauseScreen" class="screen hidden">
@@ -80,6 +80,6 @@
     </div>
   </section>
 
-  <div id="loading" class="loading"><div class="loader"></div><span id="loadingText">BUILDING THE ARCHIPELAGO</span></div>
+  <div id="loading" class="loading"><div class="loader"></div><span id="loadingText">BUILDING ITALY</span></div>
 </body>
 </html>
