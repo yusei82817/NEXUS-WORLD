@@ -43,3 +43,11 @@ Check each dataset's terms and attribution requirements before redistribution or
 ## Performance
 
 The terrain mesh uses a moderate grid and city buildings use instancing to reduce draw calls. Performance still depends on the browser and graphics hardware.
+
+
+## Yaizu DM map import
+
+The Yaizu scene now accepts the user-provided fixed-record DM map from the title screen.
+Choose `level_15000.dm` in the DM import control before entering the world. The importer reads the 84-byte DM records, converts the map's local coordinate offsets to a station-centred scene in metres, and renders building footprints, road-edge lines, railway lines, and water-edge lines.
+
+This first import pass is a 5.6 km × 5.6 km playable window centred approximately on Yaizu Station. Building heights are visual estimates because this 2D DM source does not provide building height attributes. Terrain elevation and exact walkable-road surfaces are not reconstructed yet. The file must be selected locally in the browser each time; it is not uploaded to the repository.

@@ -99,3 +99,23 @@ kbd { min-width: 19px; padding: 4px 5px; text-align: center; color: #effaf5; bac
   .start-card h1 { letter-spacing: .05em; }
   .screen-corner { left: 15px; bottom: 14px; }
 }
+
+
+.dm-upload {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  margin: 18px auto 8px;
+  padding: 11px 16px;
+  border: 1px solid rgba(155,228,212,.55);
+  border-radius: 8px;
+  color: #c7eee5;
+  background: rgba(26,72,75,.45);
+  font-size: 12px;
+  letter-spacing: .04em;
+  cursor: pointer;
+}
+.dm-upload input { max-width: 190px; color: #b9c9c7; font-size: 11px; }
+.dm-status { min-height: 18px; margin: 4px 0 12px; color: #a9c5c2; font-size: 11px; line-height: 1.5; }
+.start-button:disabled { opacity: .38; cursor: not-allowed; filter: grayscale(.7); }

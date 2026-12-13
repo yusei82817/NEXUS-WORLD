@@ -58,8 +58,10 @@
       <p class="start-subtitle">BEYOND THE HORIZON</p>
       <div class="start-divider"></div>
       <p class="start-copy">静岡県焼津市から、もう一つの現実を。<br>海岸線から街並みまで、自由に探索しよう。</p>
-      <button id="startButton" class="start-button" type="button"><span>ENTER WORLD</span><b>↗</b></button>
-      <p class="start-note">マウス操作を有効にして、世界へ入ります。</p>
+      <label class="dm-upload">焼津市DM地形図を読み込む<input id="dmFileInput" type="file" accept=".dm,application/octet-stream"></label>
+      <p id="dmStatus" class="dm-status">level_15000.dm を選択してください。</p>
+      <button id="startButton" class="start-button" type="button" disabled><span>ENTER WORLD</span><b>↗</b></button>
+      <p class="start-note">DMデータの読み込み後、マウス操作を有効にして入ります。</p>
     </div>
     <div class="screen-corner">NEXUS WORLD <span>YAIZU BUILD 0.2.0</span></div>
   </section>
