@@ -44,9 +44,11 @@
     section.lines.forEach((line,li)=>{
       const bars=Array.isArray(section.barsPerLine)?section.barsPerLine[li]:section.barsPerLine;
       const duration=bars*4, pitches=section.notes[li].split(" ");
+      const weights=pitches.map((_,ni)=>rhythm[ni%rhythm.length]);
+      const scale=duration/weights.reduce((sum,value)=>sum+value,0);
       let local=0;
       pitches.forEach((note,ni)=>{
-        const beats=duration===16?1:rhythm[ni%rhythm.length];
+        const beats=weights[ni]*scale;
         melody.push({note,start:cursor+local,beats,bar:Math.floor((cursor+local)/4)+1,section:si,line:li});
         local+=beats;
       });
