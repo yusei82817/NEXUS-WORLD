@@ -427,7 +427,7 @@ export function buildYaizuWorldFromDM(scene, THREE, buffer) {
     const coords = [];
     for (let j=0;j<dataRecords && coords.length<pointCount;j++) {
       const cr = row(i+1+j);
-      for (let k=0;k<84 && coords.length<pointCount*2;k+=7) {
+      for (let k=0;k<84 && coords.length<pointCount;k+=14) {
         const a=asciiInt(cr,k,k+7);
         const b=asciiInt(cr,k+7,k+14);
         if (a===0 && b===0) continue;
