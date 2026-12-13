@@ -93,7 +93,7 @@ function createLand(features) {
     const positions = geometry.attributes.position;
     for (let i = 0; i < positions.count; i++) {
       const x = positions.getX(i), z = positions.getZ(i);
-      positions.setY(i, 0.15 + relief(x, z));
+      positions.setY(i, 0.01 + relief(x, z));
     }
     geometry.computeVertexNormals();
     const mesh = new THREE.Mesh(geometry, landMaterial);
@@ -104,7 +104,7 @@ function createLand(features) {
       const ring = feature.rings[r];
       const points = ring.map(([lon, lat]) => {
         const p = project(lon, lat);
-        return new THREE.Vector3(p.x, 0.22 + relief(p.x, p.z), p.z);
+        return new THREE.Vector3(p.x, 0.015 + relief(p.x, p.z), p.z);
       });
       if (points.length > 2) {
         points.push(points[0].clone());
@@ -120,7 +120,7 @@ function makeSea() {
     new THREE.MeshStandardMaterial({ color: "#2b7889", roughness: 0.38, metalness: 0.12 })
   );
   sea.rotation.x = -Math.PI / 2;
-  sea.position.y = -0.8;
+  sea.position.y = -0.02;
   scene.add(sea);
 }
 
