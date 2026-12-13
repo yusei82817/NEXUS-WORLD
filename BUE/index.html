@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <title>SpatialPipeline - BigInt Universe Engine</title>
+  <style>
+    body { margin: 0; overflow: hidden; background: #000; color: #fff; font-family: sans-serif; }
+    #ui { position: absolute; top: 16px; left: 16px; background: rgba(0, 10, 25, 0.8); padding: 14px; border-radius: 8px; border: 1px solid #335; }
+    button { background: #1a4a8a; color: #fff; border: none; padding: 8px 12px; margin: 4px 2px; border-radius: 4px; cursor: pointer; font-weight: bold; }
+    button:hover { background: #2b6cb0; }
+    #info { margin-top: 10px; font-size: 13px; line-height: 1.5; color: #acd; }
+  </style>
+</head>
+<body>
+  <div id="ui">
+    <div><strong>ワープ先を選択（1n = 1mm 精度）:</strong></div>
+    <button onclick="warpTo('Earth', 15000000)">地球 (上空1.5万km)</button>
+    <button onclick="warpTo('Moon', 5000000)">月 (上空5,000km)</button>
+    <button onclick="warpTo('Sun', 3000000000)">太陽 (上空300万km)</button>
+    <button onclick="warpTo('Pluto', 4000000)">冥王星 (上空4,000km)</button>
+    <button onclick="warpTo('MoM-z14', 5000000000000000000)">MoM-z14 (338億光年先)</button>
+    <div id="info">初期化中...</div>
+  </div>
+
+  <!-- Three.js と OrbitControls をCDNから読み込み -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com",
+        "three/addons/": "https://unpkg.com"
+      }
+    }
+  </script>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    // =========================================================================
+    // 1. 自作 SpatialPipeline クラス（BigInt座標 ＋ 距離順ソート ＋ renderOrder制御）
+    // =========================================================================
+    class SpatialPipeline {
+      constructor(scene, camera, options = {}) {
+        this.scene = scene;
+        this.camera = camera;
+        this.nodes = [];
+
+        // 1n = 1ミリメートル（mm）として宇宙全体を整数管理
+        this.mmPerMeter = 1000;
+        // GPUに渡す最大描画距離（メートル）。これより遠い天体は手前へ擬似配置する
+        this.maxRenderDist = options.maxRenderDist || 100000;
+        // カメラの宇宙絶対座標（BigInt）
+        this.cameraWorldPos = { x: 0n, y: 0n, z: 0n };
+        // 画面上で天体が1px未満になって消えるのを防ぐ最小サイズ比率
+        this.minAngularRadius = options.minAngularRadius || 0.0015;
+      }
+
+      // 天体ノードをパイプラインに登録
+      addNode({ name, worldPos, radiusMeter, color, isSelfLuminous = false }) {
+        // メモリ節約のため、シンプルな球体ジオメトリを1つだけ生成して使い回す
+        if (!this.sharedGeometry) {
+          this.sharedGeometry = new THREE.SphereGeometry(1, 48, 32);
+        }
+
+        const material = isSelfLuminous
+          ? new THREE.MeshBasicMaterial({ color })
+          : new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0.1 });
+
+        // 遠くの天体がZバッファでチラつくのを防ぐため、深度テストをパイプライン側で制御
+        material.depthTest = true;
+        material.depthWrite = true;
+
+        const mesh = new THREE.Mesh(this.sharedGeometry, material);
+        // Three.jsの勝手な画面外カリング（消去）を無効化
+        mesh.frustumCulled = false;
+        this.scene.add(mesh);
+
+        const node = { name, worldPos, radiusMeter, mesh, distSqBig: 0n };
+        this.nodes.push(node);
+        return node;
+      }
+
+      // カメラの64bit以上（BigInt）座標を更新
+      setCameraPosition(xBig, yBig, zBig) {
+        this.cameraWorldPos.x = xBig;
+        this.cameraWorldPos.y = yBig;
+        this.cameraWorldPos.z = zBig;
+      }
+
+      // 毎フレーム実行：全天体の相対座標計算 → 距離ソート → renderOrder＆スケール適用
+      update() {
+        const camX = this.cameraWorldPos.x;
+        const camY = this.cameraWorldPos.y;
+        const camZ = this.cameraWorldPos.z;
+
+        // ステップ1：BigIntのまま全天体との差分と距離の2乗を計算（桁落ちゼロ）
+        for (let i = 0; i < this.nodes.length; i++) {
+          const node = this.nodes[i];
+          const dx = node.worldPos.x - camX;
+          const dy = node.worldPos.y - camY;
+          const dz = node.worldPos.z - camZ;
+
+          node.dxMm = dx;
+          node.dyMm = dy;
+          node.dzMm = dz;
+          // 平方根を使わず距離比較するため2乗を保持
+          node.distSqBig = dx * dx + dy * dy + dz * dz;
+        }
+
+        // ステップ2：遠い天体から順に並べ替え（ペインターアルゴリズム）
+        this.nodes.sort((a, b) => {
+          if (a.distSqBig > b.distSqBig) return -1;
+          if (a.distSqBig < b.distSqBig) return 1;
+          return 0;
+        });
+
+        // ステップ3：遠い順に renderOrder を割り当て、GPU用の安全な座標へ変換
+        for (let i = 0; i < this.nodes.length; i++) {
+          const node = this.nodes[i];
+          // 遠い天体ほど小さい renderOrder（先に描画される）
+          node.mesh.renderOrder = i + 1;
+
+          // メートル単位へ変換
+          let dx = Number(node.dxMm) / this.mmPerMeter;
+          let dy = Number(node.dyMm) / this.mmPerMeter;
+          let dz = Number(node.dzMm) / this.mmPerMeter;
+
+          const dist = Math.hypot(dx, dy, dz);
+          if (dist === 0) continue;
+
+          // 擬似遠方配置（距離クランプ）と最小視直径の保証
+          if (dist > this.maxRenderDist) {
+            const scale = this.maxRenderDist / dist;
+            dx *= scale;
+            dy *= scale;
+            dz *= scale;
+
+            // 遠くに行きすぎて1ピクセル未満で消えるのを防ぐ下限ロック
+            const apparentRadius = node.radiusMeter * scale;
+            const minRadius = this.maxRenderDist * this.minAngularRadius;
+            node.mesh.scale.setScalar(Math.max(apparentRadius, minRadius));
+          } else {
+            // 近づいたら完全な実寸・実距離で描画
+            node.mesh.scale.setScalar(node.radiusMeter);
+          }
+
+          node.mesh.position.set(dx, dy, dz);
+        }
+      }
+    }
+
+    // =========================================================================
+    // 2. Three.js シーン初期化と天体データの配置（1n = 1mm）
+    // =========================================================================
+    const scene = new THREE.Scene();
+    // カメラは常に原点(0,0,0)付近に置き、対数深度バッファでミリ〜10万kmをカバー
+    const camera = new THREE.PerspectiveCamera(50, window.innerWidth / window.innerHeight, 0.1, 200000);
+    camera.position.set(0, 0, 10);
+
+    const renderer = new THREE.WebGLRenderer({ antialias: true, logarithmicDepthBuffer: true });
+    renderer.setSize(window.innerWidth, window.innerHeight);
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2)); // RAM/GPU負荷抑制
+    document.body.appendChild(renderer.domElement);
+
+    const controls = new OrbitControls(camera, renderer.domElement);
+    controls.enableDamping = true;
+
+    // 太陽光（平行光源）とわずかな環境光
+    const sunLight = new THREE.DirectionalLight(0xffffff, 2.5);
+    scene.add(sunLight);
+    scene.add(new THREE.AmbientLight(0x111827, 0.5));
+
+    // SpatialPipeline の起動
+    const pipeline = new SpatialPipeline(scene, camera, { maxRenderDist: 100000 });
+
+    // 単位定数（すべてミリメートル換算の BigInt）
+    const KM = 1000000n; // 1km = 1,000,000mm
+    const LY = 9460730472580800000n; // 1光年 ≒ 9.46 × 10^18 mm
+
+    // 天体リストの登録（実寸比率・実距離）
+    const bodies = {
+      'Earth': pipeline.addNode({
+        name: '地球',
+        worldPos: { x: 0n, y: 0n, z: 0n },
+        radiusMeter: 6371000, // 半径 6,371km
+        color: 0x2266dd
+      }),
+      'Moon': pipeline.addNode({
+        name: '月',
+        worldPos: { x: 384400n * KM, y: 15000n * KM, z: -50000n * KM },
+        radiusMeter: 1737000, // 半径 1,737km
+        color: 0xaaaaaa
+      }),
+      'Sun': pipeline.addNode({
+        name: '太陽',
+        worldPos: { x: -149600000n * KM, y: 10000000n * KM, z: -80000000n * KM },
+        radiusMeter: 696340000, // 半径 696,340km
+        color: 0xffeeaa,
+        isSelfLuminous: true
+      }),
+      'Pluto': pipeline.addNode({
+        name: '冥王星',
+        worldPos: { x: 5900000000n * KM, y: -400000000n * KM, z: 1200000000n * KM },
+        radiusMeter: 1188000, // 半径 1,188km
+        color: 0xd4b895
+      }),
+      'MoM-z14': pipeline.addNode({
+        name: 'MoM-z14 (最遠銀河)',
+        worldPos: { x: 25000000000n * LY, y: 12000000000n * LY, z: -19000000000n * LY },
+        radiusMeter: 2.27e18, // 半径 約240光年（メートル換算）
+        color: 0xff3322, // 赤方偏移 z=14.44 をイメージした深紅
+        isSelfLuminous: true
+      })
+    };
+
+    // =========================================================================
+    // 3. ワープ移動＆レンダリングループ
+    // =========================================================================
+    let currentTargetName = 'Earth';
+    const infoEl = document.getElementById('info');
+
+    window.warpTo = function(name, offsetMeter) {
+      const target = bodies[name];
+      if (!target) return;
+      currentTargetName = name;
+
+      // 天体の中心から指定メートルだけ手前にカメラのBigInt座標をセット
+      const offsetMm = BigInt(Math.floor((target.radiusMeter + offsetMeter) * 1000));
+      pipeline.setCameraPosition(
+        target.worldPos.x,
+        target.worldPos.y,
+        target.worldPos.z + offsetMm
+      );
+
+      // OrbitControlsの基準をカメラ原点にリセット
+      camera.position.set(0, 0, 1);
+      controls.target.set(0, 0, 0);
+      controls.update();
+    };
+
+    // 初期位置を地球の上空に設定
+    warpTo('Earth', 15000000);
+
+    window.addEventListener('resize', () => {
+      camera.aspect = window.innerWidth / window.innerHeight;
+      camera.updateProjectionMatrix();
+      renderer.setSize(window.innerWidth, window.innerHeight);
+    });
+
+    function animate() {
+      requestAnimationFrame(animate);
+      controls.update();
+
+      // OrbitControlsによるわずかなカメラ回転・移動をパイプラインに反映
+      pipeline.update();
+
+      // 太陽光の向きを常に太陽メッシュの方向へ合わせる
+      sunLight.position.copy(bodies['Sun'].mesh.position).normalize();
+
+      // 現在の座標と地球からの距離をUI表示
+      const distFromEarthKm = pipeline.cameraWorldPos.z / KM;
+      infoEl.innerHTML = `
+        現在地: <strong>${currentTargetName}</strong> 周辺<br>
+        カメラZ座標 (mm): ${pipeline.cameraWorldPos.z.toString()}<br>
+        描画順序 (奥→手前): ${pipeline.nodes.map(n => n.name).join(' → ')}
+      `;
+
+      renderer.render(scene, camera);
+    }
+
+    animate();
+  </script>
+</body>
+</html>
