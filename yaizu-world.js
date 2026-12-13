@@ -338,3 +338,147 @@ export function buildYaizuWorld(scene, THREE) {
 
   return { terrainHeight: yaizuTerrainHeight, spawn: YAIZU_MAP.spawn };
 }
+
+
+// Import and render the user's 84-byte fixed-record DM map.
+// The supplied Yaizu file stores local offsets from its lower-left frame.
+// Coordinates are converted to a station-centred local scene in metres.
+export function buildYaizuWorldFromDM(scene, THREE, buffer) {
+  const bytes = new Uint8Array(buffer);
+  const RECORD_BYTES = 86; // 84-byte DM record + CRLF
+  if (bytes.length < RECORD_BYTES * 10 || bytes.length % RECORD_BYTES !== 0) {
+    throw new Error("DMレコード長が想定と異なります。84バイト+CRLF形式を確認してください。");
+  }
+  const records = bytes.length / RECORD_BYTES;
+  const asciiInt = (record, start, end) => {
+    let value = "";
+    for (let i = start; i < end; i++) value += String.fromCharCode(record[i]);
+    const n = Number.parseInt(value.trim(), 10);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const row = (index) => bytes.subarray(index * RECORD_BYTES, index * RECORD_BYTES + 84);
+  const originNorth = asciiInt(row(1), 0, 7);
+  const originEast = asciiInt(row(1), 7, 14);
+
+  // Approximate Yaizu Station anchor in JGD2011 / Japan Plane Rectangular CS VIII.
+  const stationEast = -16090.2918;
+  const stationNorth = -125234.2953;
+  const min = -2800, max = 2800;
+  const buildingPositions = [];
+  const buildingColors = [];
+  const roadPositions = [];
+  const railPositions = [];
+  const waterPositions = [];
+  let buildings = 0, roads = 0, rails = 0, water = 0;
+
+  const addSegment = (target, a, b, y) => {
+    target.push(a[0], y, a[1], b[0], y, b[1]);
+  };
+  const colorFor = (code) => {
+    if (code === "3002") return new THREE.Color("#d5d0c4");
+    if (code === "3003") return new THREE.Color("#c8d2ce");
+    if (code === "3004") return new THREE.Color("#d8c9b5");
+    return new THREE.Color("#d9d8cf");
+  };
+  const pushBuilding = (points, code) => {
+    const clean = [];
+    for (const p of points) {
+      if (!clean.length || Math.hypot(p[0]-clean[clean.length-1][0], p[1]-clean[clean.length-1][1]) > 0.35) clean.push(p);
+    }
+    if (clean.length > 2 && Math.hypot(clean[0][0]-clean[clean.length-1][0], clean[0][1]-clean[clean.length-1][1]) < 0.5) clean.pop();
+    if (clean.length < 3) return;
+    const minX = Math.min(...clean.map(p=>p[0])), maxX = Math.max(...clean.map(p=>p[0]));
+    const minZ = Math.min(...clean.map(p=>p[1])), maxZ = Math.max(...clean.map(p=>p[1]));
+    if (maxX-minX < 2 || maxZ-minZ < 2 || (maxX-minX)*(maxZ-minZ) > 5000) return;
+    const contour = clean.map(p=>new THREE.Vector2(p[0],p[1]));
+    let triangles;
+    try { triangles = THREE.ShapeUtils.triangulateShape(contour, []); } catch { return; }
+    if (!triangles.length) return;
+    const area = Math.abs(clean.reduce((sum,p,i)=>sum+p[0]*clean[(i+1)%clean.length][1]-clean[(i+1)%clean.length][0]*p[1],0))/2;
+    const height = Math.max(5.2, Math.min(15, 4.8 + Math.sqrt(area)*0.22));
+    const color = colorFor(code);
+    const top = color.clone().multiplyScalar(1.12);
+    const side = color.clone().multiplyScalar(0.78);
+    const addVertex = (p,y,c) => {
+      buildingPositions.push(p[0],y,p[1]);
+      buildingColors.push(c.r,c.g,c.b);
+    };
+    for (const tri of triangles) {
+      for (const idx of tri) addVertex(clean[idx],height,top);
+    }
+    for (let i=0;i<clean.length;i++) {
+      const a=clean[i], b=clean[(i+1)%clean.length];
+      addVertex(a,0,side); addVertex(b,0,side); addVertex(b,height,side);
+      addVertex(a,0,side); addVertex(b,height,side); addVertex(a,height,side);
+    }
+    buildings++;
+  };
+
+  // DM geometry records are preceded by E1/E2/E5 element headers.
+  // Keep the station-centred 5.6 km square for this first detailed region.
+  for (let i=5; i<records;) {
+    const r = row(i);
+    if (r[0] !== 69 || (r[1] < 49 || r[1] > 57)) { i++; continue; }
+    const type = String.fromCharCode(r[0],r[1]);
+    const code = String.fromCharCode(r[2],r[3],r[4],r[5]);
+    const pointCount = asciiInt(r,27,31);
+    const dataRecords = asciiInt(r,31,35);
+    if (dataRecords < 0 || dataRecords > 1000 || pointCount < 0 || pointCount > 20000 || i+dataRecords >= records) { i++; continue; }
+    const coords = [];
+    for (let j=0;j<dataRecords && coords.length<pointCount;j++) {
+      const cr = row(i+1+j);
+      for (let k=0;k<84 && coords.length<pointCount*2;k+=7) {
+        const a=asciiInt(cr,k,k+7);
+        const b=asciiInt(cr,k+7,k+14);
+        if (a===0 && b===0) continue;
+        const x=originEast+b-stationEast;
+        const z=originNorth+a-stationNorth;
+        if (x>=min-100 && x<=max+100 && z>=min-100 && z<=max+100) coords.push([x,z]);
+      }
+    }
+    if (coords.length) {
+      if (type==="E1" && code.startsWith("30")) {
+        pushBuilding(coords,code);
+      } else if (type==="E2" && code.startsWith("21") && coords.length>1) {
+        for(let p=1;p<coords.length;p++) addSegment(roadPositions,coords[p-1],coords[p],0.08);
+        roads++;
+      } else if (type==="E2" && code.startsWith("23") && coords.length>1) {
+        for(let p=1;p<coords.length;p++) addSegment(railPositions,coords[p-1],coords[p],0.12);
+        rails++;
+      } else if (type==="E2" && code.startsWith("51") && coords.length>1) {
+        for(let p=1;p<coords.length;p++) addSegment(waterPositions,coords[p-1],coords[p],0.04);
+        water++;
+      }
+    }
+    i += 1 + dataRecords;
+  }
+
+  const ground = new THREE.Mesh(
+    new THREE.PlaneGeometry(5600,5600),
+    new THREE.MeshStandardMaterial({color:"#71836b",roughness:1})
+  );
+  ground.rotation.x=-Math.PI/2;
+  ground.position.y=-0.12;
+  ground.receiveShadow=true;
+  scene.add(ground);
+
+  if (buildingPositions.length) {
+    const geometry = new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(buildingPositions,3));
+    geometry.setAttribute("color",new THREE.Float32BufferAttribute(buildingColors,3));
+    geometry.computeVertexNormals();
+    const mesh = new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({vertexColors:true,roughness:0.95,side:THREE.DoubleSide}));
+    mesh.castShadow=true; mesh.receiveShadow=true; scene.add(mesh);
+  }
+  const addLines=(positions,color,opacity=1)=>{
+    if(!positions.length) return;
+    const geometry=new THREE.BufferGeometry();
+    geometry.setAttribute("position",new THREE.Float32BufferAttribute(positions,3));
+    const mesh=new THREE.LineSegments(geometry,new THREE.LineBasicMaterial({color,transparent:opacity<1,opacity}));
+    scene.add(mesh);
+  };
+  addLines(roadPositions,"#4d5553",0.95);
+  addLines(railPositions,"#b18b50",0.95);
+  addLines(waterPositions,"#277f9b",0.95);
+  return {buildings,roads,rails,water,records,originNorth,originEast};
+}
