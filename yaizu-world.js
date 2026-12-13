@@ -1,6 +1,5 @@
-// NEXUS WORLD - Yaizu City prototype map
-// Local coordinates: X = east/west, Z = north/south. 1 world unit ~= 1 metre.
-// This is a stylized first-pass layout, not survey-grade GIS geometry.
+// NEXUS WORLD - Yaizu City visual prototype
+// Coordinates are local gameplay coordinates, not survey-grade GIS geometry.
 
 export const YAIZU_MAP = {
   width: 5600,
@@ -63,10 +62,10 @@ function addBox(scene, THREE, x, y, z, sx, sy, sz, material, rotation = 0) {
   return mesh;
 }
 
-function addRoad(scene, THREE, x1, z1, x2, z2, width, material, y = 0.13) {
+function addRoad(scene, THREE, x1, z1, x2, z2, width, material, y = 0.22) {
   const dx = x2 - x1, dz = z2 - z1;
   const length = Math.hypot(dx, dz);
-  const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.12, length), material);
+  const mesh = new THREE.Mesh(new THREE.BoxGeometry(width, 0.18, length), material);
   mesh.position.set((x1 + x2) / 2, y, (z1 + z2) / 2);
   mesh.rotation.y = Math.atan2(dx, dz);
   mesh.receiveShadow = true;
@@ -74,25 +73,64 @@ function addRoad(scene, THREE, x1, z1, x2, z2, width, material, y = 0.13) {
   return mesh;
 }
 
+function addOcean(scene, THREE) {
+  // Explicit horizontal triangle strip: the water cannot accidentally become a vertical plane.
+  const positions = [];
+  const indices = [];
+  const startX = -2800;
+  const endX = 2800;
+  const step = 40;
+  let row = 0;
+  for (let x = startX; x <= endX; x += step) {
+    const shore = coastlineZ(x);
+    positions.push(x, -4.25, shore - 8);
+    positions.push(x, -4.25, -6500);
+    if (row > 0) {
+      const a = (row - 1) * 2;
+      const b = row * 2;
+      indices.push(a, a + 1, b, a + 1, b + 1, b);
+    }
+    row++;
+  }
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.Float32BufferAttribute(positions, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const water = new THREE.Mesh(
+    geometry,
+    mat(THREE, "#167b91", 0.24, { metalness: 0.12, side: THREE.DoubleSide })
+  );
+  water.receiveShadow = true;
+  scene.add(water);
+}
+
+function addCoast(scene, THREE) {
+  const sand = mat(THREE, "#d9c18e");
+  // A continuous-looking beach ribbon, without the repeated vertical seawall slabs.
+  for (let x = -2780; x < 2780; x += 60) {
+    const shore = coastlineZ(x);
+    addBox(scene, THREE, x + 30, 0.025, shore + 30, 62, 0.12, 60, sand);
+  }
+}
+
 function addTreeBelt(scene, THREE, seed = 90210) {
   let s = seed >>> 0;
   const rand = () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
-  const trunkGeo = new THREE.CylinderGeometry(0.35, 0.48, 5.2, 6);
-  trunkGeo.translate(0, 2.6, 0);
-  const crownGeo = new THREE.ConeGeometry(2.6, 7.5, 7);
-  crownGeo.translate(0, 7.5, 0);
-  const trunkMat = mat(THREE, "#75543a");
-  const crownMat = mat(THREE, "#39765b");
-  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, 240);
-  const crowns = new THREE.InstancedMesh(crownGeo, crownMat, 240);
+  const trunkGeo = new THREE.CylinderGeometry(0.28, 0.38, 4.2, 6);
+  trunkGeo.translate(0, 2.1, 0);
+  const crownGeo = new THREE.ConeGeometry(2.0, 5.8, 7);
+  crownGeo.translate(0, 6.2, 0);
+  const trunkMat = mat(THREE, "#72513a");
+  const crownMat = mat(THREE, "#3c7653");
+  const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, 180);
+  const crowns = new THREE.InstancedMesh(crownGeo, crownMat, 180);
   const dummy = new THREE.Object3D();
   let count = 0;
-  for (let i = 0; i < 240; i++) {
+  for (let i = 0; i < 180; i++) {
     const x = (rand() - 0.5) * 5200;
-    const z = 1150 + rand() * 1250;
-    if (Math.abs(x) < 1250 && z < 1700) continue;
+    const z = 1450 + rand() * 1150;
     const y = yaizuTerrainHeight(x, z);
-    const scale = 0.65 + rand() * 0.65;
+    const scale = 0.7 + rand() * 0.55;
     dummy.position.set(x, y, z);
     dummy.rotation.y = rand() * Math.PI * 2;
     dummy.scale.setScalar(scale);
@@ -110,30 +148,51 @@ function addTreeBelt(scene, THREE, seed = 90210) {
 
 function addCityBlocks(scene, THREE) {
   const wallMats = [
-    mat(THREE, "#d8d4c8"), mat(THREE, "#c8d2d0"),
-    mat(THREE, "#e0d5c1"), mat(THREE, "#b9c7c2"),
-    mat(THREE, "#d6dce0")
+    mat(THREE, "#e0ddd3"), mat(THREE, "#d1d9d4"),
+    mat(THREE, "#e4d7c4"), mat(THREE, "#c5d0ca"),
+    mat(THREE, "#d8dfe0")
   ];
   const roofMats = [
-    mat(THREE, "#53636a"), mat(THREE, "#6a6258"),
-    mat(THREE, "#4e5b61"), mat(THREE, "#77736b")
+    mat(THREE, "#59666b"), mat(THREE, "#756c60"),
+    mat(THREE, "#4f6065"), mat(THREE, "#777b78")
   ];
+  const mainRoadX = [-1900, -1250, -600, 0, 600, 1250, 1900];
+  const mainRoadZ = [-650, -250, 150, 850, 1250];
+  const localRoadX = [];
+  const localRoadZ = [];
+  for (let x = -2400; x <= 2400; x += 300) localRoadX.push(x);
+  for (let z = -850; z <= 1150; z += 300) localRoadZ.push(z);
+
   let seed = 44017;
   const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
   const buildings = [];
-  for (let x = -2050; x <= 2050; x += 145) {
-    for (let z = -450; z <= 1050; z += 145) {
-      if (rand() < 0.19) continue;
-      if (Math.abs(x) < 145 && z > 260 && z < 610) continue; // station plaza
-      if (z < coastlineZ(x) + 120) continue;
-      const bx = x + (rand() - 0.5) * 48;
-      const bz = z + (rand() - 0.5) * 48;
-      const w = 24 + rand() * 38;
-      const d = 22 + rand() * 34;
-      const h = 7 + rand() * 21;
-      buildings.push({ x: bx, z: bz, w, d, h, wall: Math.floor(rand() * wallMats.length), roof: Math.floor(rand() * roofMats.length), rot: (rand() - 0.5) * 0.12 });
+
+  for (let x = -2250; x <= 2250; x += 92) {
+    for (let z = -430; z <= 1080; z += 92) {
+      if (rand() < 0.27) continue;
+      if (Math.abs(x) < 175 && z > 230 && z < 650) continue; // station and forecourt
+      if (z < coastlineZ(x) + 135) continue; // port / shore buffer
+      const nearMainRoad = mainRoadX.some(rx => Math.abs(x - rx) < 24) ||
+        mainRoadZ.some(rz => Math.abs(z - rz) < 24);
+      const nearLocalRoad = localRoadX.some(rx => Math.abs(x - rx) < 13) ||
+        localRoadZ.some(rz => Math.abs(z - rz) < 13);
+      if (nearMainRoad || nearLocalRoad) continue;
+
+      // Small residential-scale buildings, not 40-60 metre blocks.
+      const w = 9 + rand() * 10;
+      const d = 8 + rand() * 9;
+      const h = 5.5 + rand() * 5.5;
+      buildings.push({
+        x: x + (rand() - 0.5) * 22,
+        z: z + (rand() - 0.5) * 22,
+        w, d, h,
+        wall: Math.floor(rand() * wallMats.length),
+        roof: Math.floor(rand() * roofMats.length),
+        rot: (rand() - 0.5) * 0.08
+      });
     }
   }
+
   const boxGeo = new THREE.BoxGeometry(1, 1, 1);
   for (let m = 0; m < wallMats.length; m++) {
     const group = buildings.filter(b => b.wall === m);
@@ -152,14 +211,15 @@ function addCityBlocks(scene, THREE) {
     mesh.receiveShadow = true;
     scene.add(mesh);
   }
+
   for (let m = 0; m < roofMats.length; m++) {
     const group = buildings.filter(b => b.roof === m);
     if (!group.length) continue;
     const mesh = new THREE.InstancedMesh(boxGeo, roofMats[m], group.length);
     const dummy = new THREE.Object3D();
     group.forEach((b, i) => {
-      dummy.position.set(b.x, yaizuTerrainHeight(b.x, b.z) + b.h + 0.8, b.z);
-      dummy.scale.set(b.w + 1.5, 1.6, b.d + 1.5);
+      dummy.position.set(b.x, yaizuTerrainHeight(b.x, b.z) + b.h + 0.5, b.z);
+      dummy.scale.set(b.w + 0.7, 0.9, b.d + 0.7);
       dummy.rotation.y = b.rot;
       dummy.updateMatrix();
       mesh.setMatrixAt(i, dummy.matrix);
@@ -173,111 +233,108 @@ function addStation(scene, THREE) {
   const wall = mat(THREE, "#e3e3dc");
   const glass = mat(THREE, "#6d9da1", 0.35, { metalness: 0.15 });
   const roof = mat(THREE, "#47565c");
-  addBox(scene, THREE, -72, 0, 350, 144, 12, 30, wall);
-  addBox(scene, THREE, -72, 12, 350, 144, 2.2, 30, roof);
-  addBox(scene, THREE, -45, 2, 379, 90, 8, 1.2, glass);
-  addBox(scene, THREE, -160, 0, 415, 320, 0.8, 8, mat(THREE, "#b7b6ad"));
-  addBox(scene, THREE, -160, 0, 455, 320, 0.8, 8, mat(THREE, "#b7b6ad"));
-  const track = mat(THREE, "#40484a");
-  addRoad(scene, THREE, -2600, 495, 2600, 495, 5, track, 0.16);
-  addRoad(scene, THREE, -2600, 515, 2600, 515, 5, track, 0.16);
-  for (let x = -2500; x <= 2500; x += 65) {
-    addBox(scene, THREE, x, 0.2, 505, 2, 0.18, 32, mat(THREE, "#9da5a2"));
+  addBox(scene, THREE, -34, 0, 350, 68, 7.5, 22, wall);
+  addBox(scene, THREE, -36, 7.5, 350, 72, 1.4, 25, roof);
+  addBox(scene, THREE, -25, 1.2, 372, 50, 4.8, 0.8, glass);
+  const platform = mat(THREE, "#aaa99e");
+  addBox(scene, THREE, -150, 0.02, 415, 300, 0.16, 7, platform);
+  addBox(scene, THREE, -150, 0.02, 445, 300, 0.16, 7, platform);
+  const track = mat(THREE, "#454c4d");
+  addRoad(scene, THREE, -2600, 495, 2600, 495, 2.4, track, 0.22);
+  addRoad(scene, THREE, -2600, 515, 2600, 515, 2.4, track, 0.22);
+  const sleeper = mat(THREE, "#7d817b");
+  for (let x = -2500; x <= 2500; x += 24) {
+    addBox(scene, THREE, x, 0.12, 505, 1.2, 0.12, 26, sleeper);
   }
 }
 
 function addPort(scene, THREE) {
-  const concrete = mat(THREE, "#777e7b");
-  const warehouse = mat(THREE, "#c4c8c2");
+  const concrete = mat(THREE, "#777f7d");
+  const warehouse = mat(THREE, "#c8cec8");
   const roof = mat(THREE, "#59676a");
-  // quay and breakwater blocks
-  addBox(scene, THREE, -360, -1.0, -1115, 760, 4, 44, concrete);
-  addBox(scene, THREE, 420, -1.0, -1245, 46, 4, 330, concrete);
-  addBox(scene, THREE, -520, -1.0, -1245, 46, 4, 260, concrete);
-  // piers
-  for (const x of [-220, -40, 140, 320]) addBox(scene, THREE, x, -1.0, -1200, 22, 3.5, 320, concrete);
-  // fishery market and low warehouses
-  addBox(scene, THREE, 250, 0, -650, 125, 10, 72, warehouse);
-  addBox(scene, THREE, 250, 10, -650, 130, 2, 76, roof);
-  addBox(scene, THREE, -170, 0, -670, 95, 8, 62, warehouse);
-  addBox(scene, THREE, -170, 8, -670, 100, 1.8, 66, roof);
-  // small fishing vessels, simplified silhouettes
+  // Port structures are kept close to the shoreline and below normal building scale.
+  addBox(scene, THREE, -330, -1.0, -1115, 660, 2.2, 34, concrete);
+  addBox(scene, THREE, 400, -4.0, -1260, 18, 1.2, 300, concrete);
+  addBox(scene, THREE, -470, -4.0, -1260, 18, 1.2, 300, concrete);
+  for (const x of [-210, -55, 100, 255]) {
+    addBox(scene, THREE, x, -4.0, -1280, 10, 1.2, 300, concrete);
+  }
+  addBox(scene, THREE, 210, 0, -760, 54, 7, 36, warehouse);
+  addBox(scene, THREE, 210, 7, -760, 56, 1.1, 38, roof);
+  addBox(scene, THREE, -180, 0, -735, 42, 6, 30, warehouse);
+  addBox(scene, THREE, -180, 6, -735, 44, 1, 32, roof);
   const hull = mat(THREE, "#263f4a");
   const deck = mat(THREE, "#e1e1d7");
-  for (const x of [-220, -40, 140, 320]) {
-    addBox(scene, THREE, x + 38, -4.0, -1320, 11, 2.4, 52, hull, 0.08);
-    addBox(scene, THREE, x + 38, -1.6, -1320, 8, 3.2, 12, deck);
+  for (const x of [-210, -55, 100, 255]) {
+    addBox(scene, THREE, x + 20, -4.2, -1430, 7, 1.5, 32, hull, 0.06);
+    addBox(scene, THREE, x + 20, -2.8, -1430, 5, 2.2, 8, deck);
   }
-}
-
-function addCoast(scene, THREE) {
-  const sand = mat(THREE, "#cdbb91");
-  const seawall = mat(THREE, "#777e7a");
-  for (let x = -2700; x < 2700; x += 90) {
-    const z = coastlineZ(x);
-    addBox(scene, THREE, x, 0.01, z + 22, 92, 0.18, 52, sand);
-    if (Math.abs(x) > 620) addBox(scene, THREE, x, 0.18, z - 1, 92, 1.0, 3.2, seawall);
-  }
-  // coastal promenade
-  addRoad(scene, THREE, -2700, -950, 2700, -950, 7, mat(THREE, "#a39a84"), 0.2);
 }
 
 export function buildYaizuWorld(scene, THREE) {
-  const width = YAIZU_MAP.width;
-  const depth = YAIZU_MAP.depth;
-  const geometry = new THREE.PlaneGeometry(width, depth, 180, 180);
+  const geometry = new THREE.PlaneGeometry(YAIZU_MAP.width, YAIZU_MAP.depth, 180, 180);
   geometry.rotateX(-Math.PI / 2);
   const positions = geometry.attributes.position;
   const colors = [];
   const color = new THREE.Color();
+
   for (let i = 0; i < positions.count; i++) {
     const x = positions.getX(i);
     const z = positions.getZ(i);
     const y = yaizuTerrainHeight(x, z);
     positions.setY(i, y);
-    if (z < coastlineZ(x) - 12) color.set("#1d5261");
-    else if (z < coastlineZ(x) + 65) color.set("#cbb98d");
-    else if (z > 1550) color.set("#6b8064");
-    else color.set("#a0a18a");
-    const variation = 0.97 + 0.03 * Math.sin(x * 0.014 + z * 0.009);
+    if (z < coastlineZ(x) - 12) color.set("#174b58");
+    else if (z < coastlineZ(x) + 70) color.set("#d4c18f");
+    else if (z > 1550) color.set("#718a68");
+    else color.set("#71866c");
+    const variation = 0.985 + 0.015 * Math.sin(x * 0.014 + z * 0.009);
     colors.push(color.r * variation, color.g * variation, color.b * variation);
   }
+
   geometry.setAttribute("color", new THREE.Float32BufferAttribute(colors, 3));
   geometry.computeVertexNormals();
-  const ground = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 }));
+  const ground = new THREE.Mesh(
+    geometry,
+    new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1 })
+  );
   ground.receiveShadow = true;
   scene.add(ground);
 
-  const sea = new THREE.Mesh(
-    new THREE.PlaneGeometry(12000, 9000),
-    mat(THREE, "#17677b", 0.28, { metalness: 0.08, transparent: true, opacity: 0.96 })
-  );
-  sea.rotation.x = -Math.PI / 2;
-  sea.position.set(0, -4.25, -5900);
-  scene.add(sea);
-
+  addOcean(scene, THREE);
   addCoast(scene, THREE);
   addPort(scene, THREE);
 
-  const road = mat(THREE, "#555c5b");
-  const line = mat(THREE, "#d9d1ad");
-  // Primary north-south and east-west road grid.
-  for (const x of [-1900, -1250, -600, 0, 600, 1250, 1900]) {
-    addRoad(scene, THREE, x, -850, x, 1450, x === 0 ? 18 : 12, road);
+  const road = mat(THREE, "#454d4c");
+  const localRoad = mat(THREE, "#656b67");
+  const line = mat(THREE, "#e7dfc7");
+  const mainRoadX = [-1900, -1250, -600, 0, 600, 1250, 1900];
+  const mainRoadZ = [-650, -250, 150, 850, 1250];
+  const localRoadX = [];
+  const localRoadZ = [];
+  for (let x = -2400; x <= 2400; x += 300) localRoadX.push(x);
+  for (let z = -850; z <= 1150; z += 300) localRoadZ.push(z);
+
+  for (const x of mainRoadX) addRoad(scene, THREE, x, -850, x, 1450, 10, road);
+  for (const z of mainRoadZ) addRoad(scene, THREE, -2450, z, 2450, z, 10, road);
+  for (const x of localRoadX) {
+    if (mainRoadX.includes(x)) continue;
+    addRoad(scene, THREE, x, -850, x, 1250, 5.2, localRoad);
   }
-  for (const z of [-650, -250, 150, 850, 1250]) {
-    addRoad(scene, THREE, -2450, z, 2450, z, z === 150 ? 18 : 12, road);
+  for (const z of localRoadZ) {
+    if (mainRoadZ.includes(z)) continue;
+    addRoad(scene, THREE, -2450, z, 2450, z, 5.2, localRoad);
   }
-  // road centre markings on the main avenue
-  for (let z = -600; z < 1250; z += 42) addBox(scene, THREE, 0, 0.22, z, 0.55, 0.035, 18, line);
+
+  for (let z = -820; z < 1430; z += 42) {
+    addBox(scene, THREE, 0, 0.32, z, 0.45, 0.035, 15, line);
+  }
 
   addStation(scene, THREE);
   addCityBlocks(scene, THREE);
   addTreeBelt(scene, THREE);
 
-  // Small public plaza near the station.
   const plaza = mat(THREE, "#b8b5a9");
-  addBox(scene, THREE, -210, 0.02, 250, 420, 0.18, 70, plaza);
+  addBox(scene, THREE, -95, 0.03, 250, 190, 0.14, 48, plaza);
 
   return { terrainHeight: yaizuTerrainHeight, spawn: YAIZU_MAP.spawn };
 }
