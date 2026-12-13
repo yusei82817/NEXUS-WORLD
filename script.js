@@ -1,6 +1,5 @@
 (() => {
   // 16-bar original guide melody. Each note is [pitch, duration in beats].
-  // The pitch collection stays within C major.
   const bars = [
     [["E4",1],["G4",1],["A4",1],["G4",1]],
     [["E4",0.5],["D4",0.5],["C4",1],["D4",1],["E4",1]],
@@ -21,20 +20,17 @@
   ];
   const melody = [];
   let beatCursor = 0;
-  bars.forEach((bar, barIndex) => {
-    bar.forEach(([note, beats]) => {
-      melody.push({ note, beats, start: beatCursor, bar: barIndex + 1 });
-      beatCursor += beats;
-    });
-  });
+  bars.forEach((bar, barIndex) => bar.forEach(([note, beats]) => {
+    melody.push({ note, beats, start: beatCursor, bar: barIndex + 1 });
+    beatCursor += beats;
+  }));
   const totalBeats = 64;
-
-  const $ = (id) => document.getElementById(id);
+  const $ = id => document.getElementById(id);
   const playBtn = $("playBtn"), pauseBtn = $("pauseBtn"), stopBtn = $("stopBtn");
   const tempoInput = $("tempo"), volumeInput = $("volume");
   const visualizer = $("visualizer");
-  let audio = null, master = null, startedAt = 0, offset = 0, raf = 0, active = false;
-  let tempo = 120, volume = 0.65;
+  let audio = null, master = null, startedAt = 0, offset = 0, raf = 0;
+  let active = false, scheduled = false, tempo = 120, volume = 0.65;
   const semitones = {C:0,"C#":1,D:2,"D#":3,E:4,F:5,"F#":6,G:7,"G#":8,A:9,"A#":10,B:11};
 
   function frequency(note) {
@@ -43,23 +39,20 @@
     return 440 * Math.pow(2, (midi - 69) / 12);
   }
   function ensureAudio() {
-    if (!audio) {
-      const AudioContext = window.AudioContext || window.webkitAudioContext;
-      if (!AudioContext) throw new Error("このブラウザはWeb Audio APIに対応していません。");
-      audio = new AudioContext();
-      master = audio.createGain();
-      master.gain.value = volume;
-      master.connect(audio.destination);
-    }
+    if (audio) return;
+    const AudioContext = window.AudioContext || window.webkitAudioContext;
+    if (!AudioContext) throw new Error("このブラウザはWeb Audio APIに対応していません。");
+    audio = new AudioContext();
+    master = audio.createGain();
+    master.gain.value = volume;
+    master.connect(audio.destination);
   }
-  function schedule(fromBeat, toBeat, baseTime) {
-    melody.forEach((item) => {
-      const endBeat = item.start + item.beats;
-      if (item.start < fromBeat || item.start >= toBeat) return;
+  function schedule(fromBeat, baseTime) {
+    melody.forEach(item => {
+      if (item.start < fromBeat) return;
       const startTime = baseTime + (item.start - fromBeat) * 60 / tempo;
       const duration = item.beats * 60 / tempo;
-      const osc = audio.createOscillator();
-      const gain = audio.createGain();
+      const osc = audio.createOscillator(), gain = audio.createGain();
       osc.type = "triangle";
       osc.frequency.setValueAtTime(frequency(item.note), startTime);
       gain.gain.setValueAtTime(0.0001, startTime);
@@ -73,20 +66,6 @@
   function currentBeat() {
     return Math.min(totalBeats, offset + (active ? (audio.currentTime - startedAt) * tempo / 60 : 0));
   }
-  function render() {
-    const beat = currentBeat();
-    const fraction = beat / totalBeats;
-    $("progress").style.width = (fraction * 100) + "%";
-    const seconds = beat * 60 / tempo;
-    $("timeLabel").textContent = formatTime(seconds) + " / " + formatTime(totalBeats * 60 / tempo);
-    const item = melody.find(n => beat >= n.start && beat < n.start + n.beats);
-    if (item && active) {
-      $("currentNote").textContent = item.note;
-      $("barCount").textContent = "BAR " + String(item.bar).padStart(2,"0") + " / 16";
-    }
-    if (active && beat >= totalBeats) { finish(); return; }
-    if (active) raf = requestAnimationFrame(render);
-  }
   function formatTime(seconds) {
     const s = Math.floor(seconds);
     return String(Math.floor(s / 60)).padStart(2,"0") + ":" + String(s % 60).padStart(2,"0");
@@ -98,10 +77,28 @@
     $("status").textContent = state === "playing" ? "NOW PLAYING" : state === "paused" ? "PAUSED" : "READY TO PLAY";
     visualizer.classList.toggle("playing", state === "playing");
   }
+  function render() {
+    const beat = currentBeat();
+    $("progress").style.width = (beat / totalBeats * 100) + "%";
+    $("timeLabel").textContent = formatTime(beat * 60 / tempo) + " / " + formatTime(totalBeats * 60 / tempo);
+    const item = melody.find(n => beat >= n.start && beat < n.start + n.beats);
+    if (item && active) {
+      $("currentNote").textContent = item.note;
+      $("barCount").textContent = "BAR " + String(item.bar).padStart(2,"0") + " / 16";
+    }
+    if (active && beat >= totalBeats) { finish(); return; }
+    if (active) raf = requestAnimationFrame(render);
+  }
+  function closeAudio() {
+    if (audio) audio.close().catch(() => {});
+    audio = null; master = null; scheduled = false;
+  }
   function finish() {
     active = false; offset = 0; cancelAnimationFrame(raf);
+    closeAudio();
     setButtons("ready");
     $("progress").style.width = "100%";
+    $("timeLabel").textContent = formatTime(totalBeats * 60 / tempo) + " / " + formatTime(totalBeats * 60 / tempo);
     $("currentNote").textContent = "C";
     $("barCount").textContent = "BAR 16 / 16";
   }
@@ -109,47 +106,44 @@
     try {
       ensureAudio();
       await audio.resume();
-      if (offset >= totalBeats) offset = 0;
+      if (!scheduled) {
+        schedule(offset, audio.currentTime + 0.04);
+        scheduled = true;
+      }
       startedAt = audio.currentTime;
       active = true;
-      schedule(offset, totalBeats, startedAt + 0.04);
       setButtons("playing");
       cancelAnimationFrame(raf); render();
     } catch (error) {
       $("status").textContent = error.message || "AUDIO ERROR";
     }
   }
-  function pause() {
+  async function pause() {
     if (!active) return;
-    offset = currentBeat(); active = false;
-    cancelAnimationFrame(raf); setButtons("paused");
+    offset = currentBeat();
+    active = false;
+    cancelAnimationFrame(raf);
+    if (audio) await audio.suspend();
+    setButtons("paused");
   }
   function stop() {
     active = false; offset = 0; cancelAnimationFrame(raf);
+    closeAudio();
     setButtons("ready");
     $("progress").style.width = "0%";
     $("timeLabel").textContent = "00:00 / " + formatTime(totalBeats * 60 / tempo);
     $("currentNote").textContent = "C";
     $("barCount").textContent = "BAR 01 / 16";
   }
-  playBtn.addEventListener("click", () => {
-    if (active) return;
-    if (offset > 0) { play(); return; }
-    play();
-  });
+  playBtn.addEventListener("click", () => { if (!active) play(); });
   pauseBtn.addEventListener("click", pause);
   stopBtn.addEventListener("click", stop);
   tempoInput.addEventListener("input", () => {
-    // Tempo changes apply immediately when stopped or paused; while playing, restart from the current phrase.
     const nextTempo = Number(tempoInput.value);
-    if (active) {
-      const beat = currentBeat();
-      active = false; cancelAnimationFrame(raf); offset = beat;
-    }
+    if (active || scheduled) stop();
     tempo = nextTempo;
     $("tempoValue").textContent = tempo + " BPM";
-    $("timeLabel").textContent = formatTime(currentBeat() * 60 / tempo) + " / " + formatTime(totalBeats * 60 / tempo);
-    if (offset > 0) setButtons("paused");
+    $("timeLabel").textContent = "00:00 / " + formatTime(totalBeats * 60 / tempo);
   });
   volumeInput.addEventListener("input", () => {
     volume = Number(volumeInput.value) / 100;
