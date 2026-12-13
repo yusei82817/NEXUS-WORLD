@@ -34,13 +34,105 @@ function project(lon, lat) {
   };
 }
 
-// Placeholder relief only. A real Italy DEM/elevation pipeline is a separate next milestone.
-function relief(x, z) {
-  const alpineArc = Math.exp(-Math.pow((z + 260 - 0.10 * x) / 75, 2)) * 0.82;
-  const apennines = Math.exp(-Math.pow((x - 18 + 0.30 * z) / 43, 2)) * 0.72;
-  const sicilyRidge = Math.exp(-Math.pow((z - 675 + 0.10 * x) / 42, 2)) * 0.25;
-  const texture = (Math.sin(x * 0.018) * Math.cos(z * 0.016)) * 0.035;
-  return Math.max(0, alpineArc + apennines + sicilyRidge + texture);
+// Real elevation samples are loaded from Mapzen/Tilezen Terrarium DEM tiles.
+const DEM_ZOOM = 7;
+const DEM_TILE_SIZE = 256;
+const DEM_TILE_ROOT = "https://s3.amazonaws.com/elevation-tiles-prod/terrarium";
+let demRaster = null;
+let heightGrid = null;
+let heightGridInfo = null;
+let demStats = { loaded: 0, missing: 0, samples: 0, validSamples: 0 };
+
+function lonToTileX(lon, zoom = DEM_ZOOM) {
+  return (lon + 180) / 360 * Math.pow(2, zoom);
+}
+function latToTileY(lat, zoom = DEM_ZOOM) {
+  const rad = THREE.MathUtils.degToRad(lat);
+  return (1 - Math.asinh(Math.tan(rad)) / Math.PI) / 2 * Math.pow(2, zoom);
+}
+function loadDemTile(x, y) {
+  return new Promise((resolve) => {
+    const image = new Image();
+    image.crossOrigin = "anonymous";
+    image.onload = () => resolve({ x, y, image });
+    image.onerror = () => resolve({ x, y, image: null });
+    image.src = DEM_TILE_ROOT + "/" + DEM_ZOOM + "/" + x + "/" + y + ".png";
+  });
+}
+async function loadElevationRaster(features) {
+  let minLon = Infinity, maxLon = -Infinity, minLat = Infinity, maxLat = -Infinity;
+  for (const feature of features) for (const ring of feature.rings) for (const [lon, lat] of ring) {
+    minLon = Math.min(minLon, lon); maxLon = Math.max(maxLon, lon);
+    minLat = Math.min(minLat, lat); maxLat = Math.max(maxLat, lat);
+  }
+  const minTileX = Math.floor(lonToTileX(minLon));
+  const maxTileX = Math.floor(lonToTileX(maxLon));
+  const minTileY = Math.floor(latToTileY(maxLat));
+  const maxTileY = Math.floor(latToTileY(minLat));
+  const jobs = [];
+  for (let y = minTileY; y <= maxTileY; y++) {
+    for (let x = minTileX; x <= maxTileX; x++) jobs.push({ x, y });
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = (maxTileX - minTileX + 1) * DEM_TILE_SIZE;
+  canvas.height = (maxTileY - minTileY + 1) * DEM_TILE_SIZE;
+  const ctx = canvas.getContext("2d", { willReadFrequently: true });
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+  let cursor = 0;
+  const workers = Array.from({ length: 6 }, async () => {
+    while (cursor < jobs.length) {
+      const job = jobs[cursor++];
+      const tile = await loadDemTile(job.x, job.y);
+      if (tile.image) {
+        ctx.drawImage(tile.image, (job.x - minTileX) * DEM_TILE_SIZE, (job.y - minTileY) * DEM_TILE_SIZE);
+        demStats.loaded++;
+      } else {
+        demStats.missing++;
+      }
+      $("loadStatus").textContent = "Elevation tiles " + (demStats.loaded + demStats.missing) + "/" + jobs.length + " · " + demStats.loaded + " available";
+      $("loadingText").textContent = "LOADING REAL TERRAIN " + (demStats.loaded + demStats.missing) + "/" + jobs.length;
+    }
+  });
+  await Promise.all(workers);
+  let pixels;
+  try {
+    pixels = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+  } catch (error) {
+    console.warn("DEM tile canvas could not be read; browser CORS restrictions may have blocked the raster.", error);
+    return { available: false, minLon, maxLon, minLat, maxLat };
+  }
+  demRaster = { pixels, width: canvas.width, height: canvas.height, minTileX, minTileY };
+  return { available: true, minLon, maxLon, minLat, maxLat };
+}
+function elevationMetersAt(lon, lat) {
+  if (!demRaster) return null;
+  const px = Math.floor(lonToTileX(lon) * DEM_TILE_SIZE - demRaster.minTileX * DEM_TILE_SIZE);
+  const py = Math.floor(latToTileY(lat) * DEM_TILE_SIZE - demRaster.minTileY * DEM_TILE_SIZE);
+  if (px < 0 || py < 0 || px >= demRaster.width || py >= demRaster.height) return null;
+  const i = (py * demRaster.width + px) * 4;
+  const p = demRaster.pixels;
+  if (p[i + 3] < 8) return null;
+  return (p[i] * 256 + p[i + 1] + p[i + 2] / 256) - 32768;
+}
+function sampleHeight(x, z) {
+  if (!heightGrid || !heightGridInfo) return 0;
+  const g = heightGridInfo;
+  const gx = THREE.MathUtils.clamp((x - g.xMin) / g.dx, 0, g.nx);
+  const gy = THREE.MathUtils.clamp((z - g.zMin) / g.dz, 0, g.ny);
+  const x0 = Math.floor(gx), y0 = Math.floor(gy);
+  const x1 = Math.min(g.nx, x0 + 1), y1 = Math.min(g.ny, y0 + 1);
+  const tx = gx - x0, ty = gy - y0;
+  const a = heightGrid[y0 * (g.nx + 1) + x0];
+  const b = heightGrid[y0 * (g.nx + 1) + x1];
+  const c = heightGrid[y1 * (g.nx + 1) + x0];
+  const d = heightGrid[y1 * (g.nx + 1) + x1];
+  return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
+}
+function terrainColor(heightKm, target) {
+  if (heightKm < 0.18) target.setRGB(0.31, 0.40, 0.27);
+  else if (heightKm < 0.8) target.setRGB(0.40, 0.43, 0.30).lerp(new THREE.Color("#8d8b68"), (heightKm - 0.18) / 0.62);
+  else if (heightKm < 2.2) target.setRGB(0.55, 0.53, 0.44).lerp(new THREE.Color("#85877e"), (heightKm - 0.8) / 1.4);
+  else target.setRGB(0.63, 0.65, 0.64).lerp(new THREE.Color("#e5e8e4"), THREE.MathUtils.clamp((heightKm - 2.2) / 1.8, 0, 1));
 }
 
 function decodeTopology(data) {
@@ -76,37 +168,107 @@ function decodeTopology(data) {
   return features;
 }
 
-function createLand(features) {
-  const landMaterial = new THREE.MeshStandardMaterial({ color: "#8c9a72", roughness: 1, metalness: 0 });
-  const borderMaterial = new THREE.LineBasicMaterial({ color: "#d8d1b7", transparent: true, opacity: 0.48 });
-  const outlineMaterial = new THREE.LineBasicMaterial({ color: "#f1e4c2", transparent: true, opacity: 0.92 });
-  for (const feature of features) {
-    const outer = feature.rings[0];
-    if (!outer || outer.length < 4) continue;
-    const toShapePoint = ([lon, lat]) => {
-      const p = project(lon, lat);
-      return new THREE.Vector2(p.x, -p.z);
-    };
-    const shape = new THREE.Shape(outer.map(toShapePoint));
-    for (const hole of feature.rings.slice(1)) {
-      if (hole.length > 3) shape.holes.push(new THREE.Path(hole.map(toShapePoint)));
-    }
-    const geometry = new THREE.ShapeGeometry(shape, 1);
-    geometry.rotateX(-Math.PI / 2);
-    const positions = geometry.attributes.position;
-    for (let i = 0; i < positions.count; i++) {
-      const x = positions.getX(i), z = positions.getZ(i);
-      positions.setY(i, 0.012 + relief(x, z));
-    }
-    geometry.computeVertexNormals();
-    const mesh = new THREE.Mesh(geometry, landMaterial);
-    scene.add(mesh);
+function createLand(features, bounds) {
+  const { minLon, maxLon, minLat, maxLat } = bounds;
+  const xMin = project(minLon, maxLat).x;
+  const xMax = project(maxLon, maxLat).x;
+  const zMin = project(minLon, maxLat).z;
+  const zMax = project(minLon, minLat).z;
+  const spacingKm = 1.8;
+  const nx = Math.max(2, Math.ceil((xMax - xMin) / spacingKm));
+  const ny = Math.max(2, Math.ceil((zMax - zMin) / spacingKm));
+  const dx = (xMax - xMin) / nx;
+  const dz = (zMax - zMin) / ny;
 
+  // Rasterize the country polygons into a low-resolution land mask before building the mesh.
+  const maskCanvas = document.createElement("canvas");
+  maskCanvas.width = nx + 1;
+  maskCanvas.height = ny + 1;
+  const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
+  maskCtx.fillStyle = "#fff";
+  for (const feature of features) {
+    maskCtx.beginPath();
+    for (const ring of feature.rings) {
+      if (ring.length < 3) continue;
+      ring.forEach(([lon, lat], index) => {
+        const px = (lon - minLon) / (maxLon - minLon) * nx;
+        const py = (maxLat - lat) / (maxLat - minLat) * ny;
+        if (index === 0) maskCtx.moveTo(px, py);
+        else maskCtx.lineTo(px, py);
+      });
+      maskCtx.closePath();
+    }
+    maskCtx.fill("evenodd");
+  }
+  const landMask = maskCtx.getImageData(0, 0, nx + 1, ny + 1).data;
+
+  const vertexCount = (nx + 1) * (ny + 1);
+  const positions = new Float32Array(vertexCount * 3);
+  const colors = new Float32Array(vertexCount * 3);
+  heightGrid = new Float32Array(vertexCount);
+  heightGridInfo = { xMin, zMin, dx, dz, nx, ny };
+  const color = new THREE.Color();
+  let validLandSamples = 0, landSamples = 0;
+
+  for (let gy = 0; gy <= ny; gy++) {
+    const lat = maxLat - (gy / ny) * (maxLat - minLat);
+    for (let gx = 0; gx <= nx; gx++) {
+      const lon = minLon + (gx / nx) * (maxLon - minLon);
+      const index = gy * (nx + 1) + gx;
+      const p = project(lon, lat);
+      const maskIndex = index * 4;
+      const isLand = landMask[maskIndex + 3] > 0;
+      let meters = elevationMetersAt(lon, lat);
+      if (isLand) {
+        landSamples++;
+        if (meters !== null && Number.isFinite(meters)) validLandSamples++;
+      }
+      if (meters === null || !Number.isFinite(meters)) meters = 0;
+      const heightKm = Math.max(-0.02, meters / 1000);
+      heightGrid[index] = heightKm;
+      positions[index * 3] = p.x;
+      positions[index * 3 + 1] = heightKm;
+      positions[index * 3 + 2] = p.z;
+      terrainColor(Math.max(0, heightKm), color);
+      colors[index * 3] = color.r;
+      colors[index * 3 + 1] = color.g;
+      colors[index * 3 + 2] = color.b;
+    }
+  }
+
+  const indices = [];
+  for (let gy = 0; gy < ny; gy++) {
+    for (let gx = 0; gx < nx; gx++) {
+      const maskX = gx + 0.5, maskY = gy + 0.5;
+      const mx = Math.min(nx, Math.floor(maskX)), my = Math.min(ny, Math.floor(maskY));
+      if (landMask[(my * (nx + 1) + mx) * 4 + 3] === 0) continue;
+      const a = gy * (nx + 1) + gx;
+      const b = a + 1;
+      const c = a + nx + 1;
+      const d = c + 1;
+      indices.push(a, c, b, b, c, d);
+    }
+  }
+
+  const geometry = new THREE.BufferGeometry();
+  geometry.setAttribute("position", new THREE.BufferAttribute(positions, 3));
+  geometry.setAttribute("color", new THREE.BufferAttribute(colors, 3));
+  geometry.setIndex(indices);
+  geometry.computeVertexNormals();
+  const terrain = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
+    vertexColors: true, roughness: 1, metalness: 0, flatShading: false
+  }));
+  terrain.frustumCulled = false;
+  scene.add(terrain);
+
+  const outlineMaterial = new THREE.LineBasicMaterial({ color: "#f1e4c2", transparent: true, opacity: 0.92 });
+  const borderMaterial = new THREE.LineBasicMaterial({ color: "#d8d1b7", transparent: true, opacity: 0.48 });
+  for (const feature of features) {
     for (let r = 0; r < feature.rings.length; r++) {
       const ring = feature.rings[r];
       const points = ring.map(([lon, lat]) => {
         const p = project(lon, lat);
-        return new THREE.Vector3(p.x, 0.018 + relief(p.x, p.z), p.z);
+        return new THREE.Vector3(p.x, sampleHeight(p.x, p.z) + 0.008, p.z);
       });
       if (points.length > 2) {
         points.push(points[0].clone());
@@ -114,8 +276,10 @@ function createLand(features) {
       }
     }
   }
+  demStats.samples = landSamples;
+  demStats.validSamples = validLandSamples;
+  return { nx, ny, landSamples, validLandSamples, coverage: landSamples ? validLandSamples / landSamples : 0 };
 }
-
 function makeSea() {
   const sea = new THREE.Mesh(
     new THREE.PlaneGeometry(4200, 4200),
@@ -138,7 +302,7 @@ function addLabel(text, lon, lat, color = "#fff4d8") {
   ctx.fillStyle = color; ctx.fillText(text, 256, 64);
   const texture = new THREE.CanvasTexture(canvas);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
-  sprite.position.set(p.x, relief(p.x, p.z) + 0.025, p.z);
+  sprite.position.set(p.x, sampleHeight(p.x, p.z) + 0.025, p.z);
   sprite.scale.set(0.075, 0.019, 1);
   scene.add(sprite);
 }
@@ -149,7 +313,7 @@ function addCityDot(name, lon, lat, major = false) {
     new THREE.SphereGeometry(major ? 0.0020 : 0.0013, 8, 6),
     new THREE.MeshBasicMaterial({ color: major ? "#f4d79a" : "#e7eee0" })
   );
-  dot.position.set(p.x, relief(p.x, p.z) + 0.004, p.z);
+  dot.position.set(p.x, sampleHeight(p.x, p.z) + 0.004, p.z);
   scene.add(dot);
   addLabel(name, lon, lat, major ? "#ffe5aa" : "#edf2e6");
 }
@@ -272,7 +436,7 @@ function makePlayer() {
   marker.position.set(0, 0.0018, 0);
   player.add(body, head, marker);
   const p = project(12.4964, 41.9028);
-  player.position.set(p.x, relief(p.x, p.z), p.z);
+  player.position.set(p.x, sampleHeight(p.x, p.z), p.z);
   scene.add(player);
 }
 
@@ -326,7 +490,7 @@ function tick() {
       dir.normalize();
       const speed = keys.has("ShiftLeft") ? 0.0032 : 0.00145;
       player.position.addScaledVector(dir, speed * delta);
-      player.position.y = relief(player.position.x, player.position.z);
+      player.position.y = sampleHeight(player.position.x, player.position.z);
       player.rotation.y = Math.atan2(dir.x, dir.z);
     }
     updateCamera();
@@ -347,7 +511,8 @@ async function loadWorld() {
   const features = decodeTopology(topology);
   setupMinimap(features);
   makeSea();
-  createLand(features);
+  const bounds = await loadElevationRaster(features);
+  const terrainStats = createLand(features, bounds);
   makeCities();
   makePlayer();
   drawMinimapPlayer();
@@ -355,7 +520,11 @@ async function loadWorld() {
   camera.lookAt(0, 0, 0);
   mapReady = true;
   $("startButton").disabled = false;
-  $("loadStatus").textContent = "Italy outline loaded · 20 regions indexed";
+  if (terrainStats.coverage >= 0.7) {
+    $("loadStatus").textContent = "Real elevation terrain loaded · " + Math.round(terrainStats.coverage * 100) + "% land samples · " + terrainStats.nx + "×" + terrainStats.ny + " mesh";
+  } else {
+    $("loadStatus").textContent = "DEM partial/unavailable · " + Math.round(terrainStats.coverage * 100) + "% land samples · flat areas indicate missing data";
+  }
   $("loading").classList.add("done");
   setTimeout(() => $("loading").remove(), 500);
 }
