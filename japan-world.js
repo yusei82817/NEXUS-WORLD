@@ -291,9 +291,9 @@ renderer.domElement.addEventListener("wheel", (event) => {
 $("startButton").addEventListener("click", enterWorld);
 $("resumeButton").addEventListener("click", enterWorld);
 $("viewButton").addEventListener("click", () => {
-  cameraDistance = cameraDistance > 35 ? 10 : 48;
+  cameraDistance = cameraDistance > 0.1 ? 0.055 : 0.14;
   updateCamera();
-  $("viewButton").textContent = cameraDistance < 35 ? "VIEW: CLOSE" : "VIEW: FOLLOW";
+  $("viewButton").textContent = cameraDistance < 0.1 ? "VIEW: CLOSE" : "VIEW: FOLLOW";
 });
 window.addEventListener("resize", () => {
   camera.aspect = innerWidth / innerHeight;
