@@ -1,5 +1,5 @@
 import * as THREE from "three";
-import { buildYaizuWorld, yaizuTerrainHeight, coastlineZ } from "./yaizu-world.js";
+import { buildYaizuWorldFromDM, yaizuTerrainHeight, coastlineZ } from "./yaizu-world.js";
 
 (() => {
   "use strict";
@@ -16,6 +16,10 @@ import { buildYaizuWorld, yaizuTerrainHeight, coastlineZ } from "./yaizu-world.j
   const worldTime = $("worldTime");
   const compassNeedle = $("compassNeedle");
   const toast = $("toast");
+  const dmFileInput = $("dmFileInput");
+  const dmStatus = $("dmStatus");
+  let useDMGround = false;
+  let dmLoaded = false;
 
   let scene, camera, renderer, clock;
   let player, playerVisual;
@@ -49,7 +53,7 @@ import { buildYaizuWorld, yaizuTerrainHeight, coastlineZ } from "./yaizu-world.j
   };
   const random = seeded(20261213);
 
-  function terrainHeight(x, z) { return yaizuTerrainHeight(x, z); }
+  function terrainHeight(x, z) { return useDMGround ? 0 : yaizuTerrainHeight(x, z); }
 
   function material(color, roughness = 1, extra = {}) {
     return new THREE.MeshStandardMaterial({ color, roughness, ...extra });
@@ -318,7 +322,6 @@ import { buildYaizuWorld, yaizuTerrainHeight, coastlineZ } from "./yaizu-world.j
 
     makeSky();
     setupLighting();
-    buildYaizuWorld(scene, THREE);
     makePlayer();
 
     camera.position.set(0, 365, 368);
@@ -333,6 +336,26 @@ import { buildYaizuWorld, yaizuTerrainHeight, coastlineZ } from "./yaizu-world.j
     document.addEventListener("keydown", onKeyDown);
     document.addEventListener("keyup", (event) => keys.delete(event.code));
     startButton.addEventListener("click", enterWorld);
+    dmFileInput.addEventListener("change", async () => {
+      const file = dmFileInput.files && dmFileInput.files[0];
+      if (!file) return;
+      dmStatus.textContent = "DMデータを解析中...";
+      startButton.disabled = true;
+      try {
+        const result = buildYaizuWorldFromDM(scene, THREE, await file.arrayBuffer());
+        useDMGround = true;
+        dmLoaded = true;
+        player.position.set(0, 0, 0);
+        camera.position.set(0, 22, 34);
+        camera.lookAt(0, 0, 0);
+        startButton.disabled = false;
+        dmStatus.textContent = `読み込み完了：建物 ${result.buildings.toLocaleString()}棟 / 道路線 ${result.roads.toLocaleString()} / 鉄道 ${result.rails.toLocaleString()}`;
+      } catch (error) {
+        console.error(error);
+        dmStatus.textContent = "読み込み失敗：" + (error?.message || "DM形式を確認してください");
+        startButton.disabled = true;
+      }
+    });
     resumeButton.addEventListener("click", enterWorld);
     viewButton.addEventListener("click", toggleView);
     animate();
@@ -343,6 +366,7 @@ import { buildYaizuWorld, yaizuTerrainHeight, coastlineZ } from "./yaizu-world.j
   }
 
   function enterWorld() {
+    if (!dmLoaded) { showToast("先に焼津市のDMファイルを読み込んでください。"); return; }
     isRunning = true;
     startScreen.classList.add("hidden");
     pauseScreen.classList.add("hidden");
@@ -416,12 +440,12 @@ import { buildYaizuWorld, yaizuTerrainHeight, coastlineZ } from "./yaizu-world.j
       verticalVelocity = 0;
       onGround = true;
     }
-    if (Math.abs(player.position.x) > 2700) player.position.x = Math.sign(player.position.x) * 2700;
-    const shoreline = coastlineZ(player.position.x);
-    // Until walkable pier collision is implemented, keep the player on land.
-    if (player.position.z < shoreline + 4) player.position.z = shoreline + 4;
-    if (player.position.z < -1350) player.position.z = -1350;
-    if (player.position.z > 2700) player.position.z = 2700;
+    player.position.x = THREE.MathUtils.clamp(player.position.x, -2750, 2750);
+    player.position.z = THREE.MathUtils.clamp(player.position.z, -2750, 2750);
+    if (!useDMGround) {
+      const shoreline = coastlineZ(player.position.x);
+      if (player.position.z < shoreline + 4) player.position.z = shoreline + 4;
+    }
   }
 
   function updateCamera() {
