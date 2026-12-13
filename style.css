@@ -123,3 +123,38 @@ kbd { min-width: 19px; padding: 4px 5px; text-align: center; color: #effaf5; bac
 
 .start-button:disabled { opacity: .45; cursor: wait; transform: none; filter: grayscale(.35); }
 .dm-status { min-height: 18px; color: var(--cyan); font-size: 10px; letter-spacing: .05em; margin: 13px 0 0; line-height: 1.7; }
+
+
+/* Japan World minimap */
+.minimap-panel {
+  position: fixed;
+  z-index: 5;
+  right: 25px;
+  bottom: 92px;
+  width: 220px;
+  padding: 9px;
+  border: 1px solid rgba(145,221,204,.32);
+  background: linear-gradient(145deg, rgba(5,19,25,.92), rgba(8,28,33,.86));
+  box-shadow: 0 12px 38px rgba(0,0,0,.28), inset 0 0 22px rgba(105,175,153,.05);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+}
+.minimap-heading,.minimap-footer {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  color:#a9c9bd;
+  font-size:8px;
+  letter-spacing:.18em;
+}
+.minimap-heading { padding:1px 2px 7px; }
+.minimap-heading b { color:var(--gold); font-weight:600; }
+.minimap-panel canvas { display:block; max-width:100%; height:auto; border:1px solid rgba(173,213,190,.12); }
+.minimap-footer { padding:7px 2px 0; color:#7f9f96; font-size:7px; }
+.minimap-footer span:first-child { display:flex; align-items:center; gap:5px; }
+.map-player-dot { width:6px; height:6px; border-radius:50%; background:#8ff0df; box-shadow:0 0 7px #8ff0df; }
+@media (max-width:700px) {
+  .minimap-panel { right:12px; bottom:80px; width:156px; padding:6px; }
+  .minimap-heading { padding-bottom:5px; font-size:7px; }
+  .minimap-footer { padding-top:5px; }
+}
