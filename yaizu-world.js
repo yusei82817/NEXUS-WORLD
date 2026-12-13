@@ -191,11 +191,11 @@ function addPort(scene, THREE) {
   const warehouse = mat(THREE, "#c4c8c2");
   const roof = mat(THREE, "#59676a");
   // quay and breakwater blocks
-  addBox(scene, THREE, -360, -1.0, -830, 760, 4, 44, concrete);
-  addBox(scene, THREE, 420, -1.0, -1010, 46, 4, 330, concrete);
-  addBox(scene, THREE, -520, -1.0, -990, 46, 4, 260, concrete);
+  addBox(scene, THREE, -360, -1.0, -1115, 760, 4, 44, concrete);
+  addBox(scene, THREE, 420, -1.0, -1245, 46, 4, 330, concrete);
+  addBox(scene, THREE, -520, -1.0, -1245, 46, 4, 260, concrete);
   // piers
-  for (const x of [-220, -40, 140, 320]) addBox(scene, THREE, x, -1.0, -1060, 22, 3.5, 245, concrete);
+  for (const x of [-220, -40, 140, 320]) addBox(scene, THREE, x, -1.0, -1200, 22, 3.5, 320, concrete);
   // fishery market and low warehouses
   addBox(scene, THREE, 250, 0, -650, 125, 10, 72, warehouse);
   addBox(scene, THREE, 250, 10, -650, 130, 2, 76, roof);
@@ -205,8 +205,8 @@ function addPort(scene, THREE) {
   const hull = mat(THREE, "#263f4a");
   const deck = mat(THREE, "#e1e1d7");
   for (const x of [-220, -40, 140, 320]) {
-    addBox(scene, THREE, x + 38, -1.1, -1160, 11, 2.4, 52, hull, 0.08);
-    addBox(scene, THREE, x + 38, 1.3, -1160, 8, 3.2, 12, deck);
+    addBox(scene, THREE, x + 38, -4.0, -1320, 11, 2.4, 52, hull, 0.08);
+    addBox(scene, THREE, x + 38, -1.6, -1320, 8, 3.2, 12, deck);
   }
 }
 
