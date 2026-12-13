@@ -8,10 +8,8 @@
   </head>
   <body>
     <div id="game">
-      <!-- ゲーム描画用キャンバス -->
       <canvas id="gameCanvas" width="960" height="600"></canvas>
 
-      <!-- 画面上のHUD（速度・ラップ・タイム・ベスト） -->
       <div id="hud">
         <div class="hud-item">
           <span class="label">SPEED</span>
@@ -32,7 +30,6 @@
         </div>
       </div>
 
-      <!-- 画面下のタコメーター（RPMバー + ギア） -->
       <div id="tachometer">
         <div class="bar"><div id="rpmFill"></div></div>
         <div class="gear">
@@ -41,7 +38,6 @@
         </div>
       </div>
 
-      <!-- スタート画面 -->
       <div id="startScreen" class="overlay">
         <h1>RACING</h1>
         <p>パイロット視点レーシング</p>
@@ -55,7 +51,6 @@
         <button id="startBtn">START</button>
       </div>
 
-      <!-- ゴール画面 -->
       <div id="finishScreen" class="overlay hidden">
         <h1>FINISH!</h1>
         <p>TIME : <span id="finalTime">0.00</span> 秒</p>
