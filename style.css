@@ -125,7 +125,7 @@ kbd { min-width: 19px; padding: 4px 5px; text-align: center; color: #effaf5; bac
 .dm-status { min-height: 18px; color: var(--cyan); font-size: 10px; letter-spacing: .05em; margin: 13px 0 0; line-height: 1.7; }
 
 
-/* Japan World minimap */
+/* Italy World minimap */
 .minimap-panel {
   position: fixed;
   z-index: 5;
