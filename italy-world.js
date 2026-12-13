@@ -128,11 +128,17 @@ function sampleHeight(x, z) {
   const d = heightGrid[y1 * (g.nx + 1) + x1];
   return (a * (1 - tx) + b * tx) * (1 - ty) + (c * (1 - tx) + d * tx) * ty;
 }
+const TERRAIN_PALETTE = {
+  low: new THREE.Color("#4f6645"),
+  foothill: new THREE.Color("#8d8b68"),
+  highland: new THREE.Color("#85877e"),
+  snow: new THREE.Color("#e5e8e4")
+};
 function terrainColor(heightKm, target) {
-  if (heightKm < 0.18) target.setRGB(0.31, 0.40, 0.27);
-  else if (heightKm < 0.8) target.setRGB(0.40, 0.43, 0.30).lerp(new THREE.Color("#8d8b68"), (heightKm - 0.18) / 0.62);
-  else if (heightKm < 2.2) target.setRGB(0.55, 0.53, 0.44).lerp(new THREE.Color("#85877e"), (heightKm - 0.8) / 1.4);
-  else target.setRGB(0.63, 0.65, 0.64).lerp(new THREE.Color("#e5e8e4"), THREE.MathUtils.clamp((heightKm - 2.2) / 1.8, 0, 1));
+  if (heightKm < 0.18) target.copy(TERRAIN_PALETTE.low);
+  else if (heightKm < 0.8) target.copy(TERRAIN_PALETTE.low).lerp(TERRAIN_PALETTE.foothill, (heightKm - 0.18) / 0.62);
+  else if (heightKm < 2.2) target.copy(TERRAIN_PALETTE.foothill).lerp(TERRAIN_PALETTE.highland, (heightKm - 0.8) / 1.4);
+  else target.copy(TERRAIN_PALETTE.highland).lerp(TERRAIN_PALETTE.snow, THREE.MathUtils.clamp((heightKm - 2.2) / 1.8, 0, 1));
 }
 
 function decodeTopology(data) {
@@ -182,8 +188,8 @@ function createLand(features, bounds) {
 
   // Rasterize the country polygons into a low-resolution land mask before building the mesh.
   const maskCanvas = document.createElement("canvas");
-  maskCanvas.width = nx + 1;
-  maskCanvas.height = ny + 1;
+  maskCanvas.width = nx;
+  maskCanvas.height = ny;
   const maskCtx = maskCanvas.getContext("2d", { willReadFrequently: true });
   maskCtx.fillStyle = "#fff";
   for (const feature of features) {
@@ -200,7 +206,7 @@ function createLand(features, bounds) {
     }
     maskCtx.fill("evenodd");
   }
-  const landMask = maskCtx.getImageData(0, 0, nx + 1, ny + 1).data;
+  const landMask = maskCtx.getImageData(0, 0, nx, ny).data;
 
   const vertexCount = (nx + 1) * (ny + 1);
   const positions = new Float32Array(vertexCount * 3);
@@ -216,8 +222,7 @@ function createLand(features, bounds) {
       const lon = minLon + (gx / nx) * (maxLon - minLon);
       const index = gy * (nx + 1) + gx;
       const p = project(lon, lat);
-      const maskIndex = index * 4;
-      const isLand = landMask[maskIndex + 3] > 0;
+      const isLand = landMask[(Math.min(gy, ny - 1) * nx + Math.min(gx, nx - 1)) * 4 + 3] > 0;
       let meters = elevationMetersAt(lon, lat);
       if (isLand) {
         landSamples++;
@@ -239,9 +244,7 @@ function createLand(features, bounds) {
   const indices = [];
   for (let gy = 0; gy < ny; gy++) {
     for (let gx = 0; gx < nx; gx++) {
-      const maskX = gx + 0.5, maskY = gy + 0.5;
-      const mx = Math.min(nx, Math.floor(maskX)), my = Math.min(ny, Math.floor(maskY));
-      if (landMask[(my * (nx + 1) + mx) * 4 + 3] === 0) continue;
+      if (landMask[(gy * nx + gx) * 4 + 3] === 0) continue;
       const a = gy * (nx + 1) + gx;
       const b = a + 1;
       const c = a + nx + 1;
