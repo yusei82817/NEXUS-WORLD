@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Single File Tetris</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+  body {
+    background-color: #12121a;
+    color: #ffffff;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    user-select: none;
+  }
+  .game-wrapper {
+    display: flex;
+    gap: 20px;
+    background: #1e1e2e;
+    padding: 25px;
+    border-radius: 12px;
+    box-shadow: 0 15px 35px rgba(0, 0, 0, 0.6);
+    border: 1px solid #2e2e42;
+  }
+  .side-panel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    width: 140px;
+  }
+  .box {
+    background: #14141f;
+    border: 2px solid #2e2e42;
+    border-radius: 8px;
+    padding: 12px;
+    text-align: center;
+    margin-bottom: 15px;
+  }
+  .box h3 {
+    font-size: 14px;
+    color: #8b8ba7;
+    letter-spacing: 1px;
+    margin-bottom: 8px;
+  }
+  .box p {
+    font-size: 22px;
+    font-weight: bold;
+    color: #fff;
+  }
+  canvas {
+    display: block;
+    background: #0d0d14;
+    border: 3px solid #3b3b54;
+    border-radius: 4px;
+  }
+  .mini-canvas {
+    margin: 0 auto;
+    border: none;
+    background: transparent;
+  }
+  .board-container {
+    position: relative;
+  }
+  #overlay {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(13, 13, 20, 0.85);
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    border-radius: 4px;
+    text-align: center;
+  }
+  #overlay h1 {
+    font-size: 32px;
+    margin-bottom: 15px;
+    color: #00f0f0;
+    text-shadow: 0 0 10px rgba(0, 240, 240, 0.5);
+  }
+  #overlay p {
+    margin-bottom: 20px;
+    color: #ccc;
+    font-size: 14px;
+  }
+  button {
+    background: linear-gradient(135deg, #00c6ff, #0072ff);
+    color: white;
+    border: none;
+    padding: 12px 28px;
+    font-size: 16px;
+    font-weight: bold;
+    border-radius: 25px;
+    cursor: pointer;
+    box-shadow: 0 4px 15px rgba(0, 114, 255, 0.4);
+    transition: transform 0.1s, box-shadow 0.1s;
+  }
+  button:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 6px 20px rgba(0, 114, 255, 0.6);
+  }
+  button:active {
+    transform: translateY(0);
+  }
+  .controls {
+    font-size: 12px;
+    color: #9e9eb8;
+    line-height: 1.7;
+    text-align: left;
+    background: #14141f;
+    padding: 12px;
+    border-radius: 8px;
+    border: 1px solid #2e2e42;
+  }
+  .controls span {
+    color: #fff;
+    font-weight: bold;
+    display: inline-block;
+    width: 55px;
+  }
+</style>
+</head>
+<body>
+
+<div class="game-wrapper">
+  <!-- 左パネル：HOLD と 操作説明 -->
+  <div class="side-panel">
+    <div class="box">
+      <h3>HOLD</h3>
+      <canvas id="holdCanvas" class="mini-canvas" width="100" height="80"></canvas>
+    </div>
+    <div class="controls">
+      <div><span>← →</span> 移動</div>
+      <div><span>↓</span> ソフトドロップ</div>
+      <div><span>Space</span> ハードドロップ</div>
+      <div><span>↑ / X</span> 右回転</div>
+      <div><span>Z</span> 左回転</div>
+      <div><span>C</span> ホールド</div>
+      <div><span>P</span> 一時停止</div>
+    </div>
+  </div>
+
+  <!-- 中央：メインボード -->
+  <div class="board-container">
+    <canvas id="board" width="300" height="600"></canvas>
+    <div id="overlay">
+      <h1 id="overlayTitle">TETRIS</h1>
+      <p id="overlaySub">Press Start to Play</p>
+      <button id="startBtn">START</button>
+    </div>
+  </div>
+
+  <!-- 右パネル：NEXT と スコア -->
+  <div class="side-panel">
+    <div>
+      <div class="box">
+        <h3>NEXT</h3>
+        <canvas id="nextCanvas" class="mini-canvas" width="100" height="80"></canvas>
+      </div>
+      <div class="box">
+        <h3>SCORE</h3>
+        <p id="score">0</p>
+      </div>
+      <div class="box">
+        <h3>LINES</h3>
+        <p id="lines">0</p>
+      </div>
+      <div class="box">
+        <h3>LEVEL</h3>
+        <p id="level">1</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('board');
+const ctx = canvas.getContext('2d');
+const nextCanvas = document.getElementById('nextCanvas');
+const nextCtx = nextCanvas.getContext('2d');
+const holdCanvas = document.getElementById('holdCanvas');
+const holdCtx = holdCanvas.getContext('2d');
+
+const COLS = 10;
+const ROWS = 20;
+const BLOCK_SIZE = 30;
+
+// ミノの定義とカラー
+const SHAPES = {
+  I: [[0,0,0,0], [1,1,1,1], [0,0,0,0], [0,0,0,0]],
+  J: [[2,0,0], [2,2,2], [0,0,0]],
+  L: [[0,0,3], [3,3,3], [0,0,0]],
+  O: [[4,4], [4,4]],
+  S: [[0,5,5], [5,5,0], [0,0,0]],
+  T: [[0,6,0], [6,6,6], [0,0,0]],
+  Z: [[7,7,0], [0,7,7], [0,0,0]]
+};
+
+const COLORS = [
+  null,
+  '#00f0f0', // I: シアン
+  '#0050f0', // J: ブルー
+  '#f0a000', // L: オレンジ
+  '#f0f000', // O: イエロー
+  '#00f000', // S: グリーン
+  '#a000f0', // T: パープル
+  '#f00000'  // Z: レッド
+];
+
+let board = [];
+let bag = [];
+let piece = null;
+let nextType = null;
+let holdType = null;
+let canHold = true;
+
+let score = 0;
+let lines = 0;
+let level = 1;
+
+let dropCounter = 0;
+let dropInterval = 1000;
+let lastTime = 0;
+let isGameOver = false;
+let isPaused = false;
+let animationId = null;
+
+// ボードの初期化
+function createBoard() {
+  return Array.from({ length: ROWS }, () => Array(COLS).fill(0));
+}
+
+// 7種1巡（7-Bag）システム
+function getNextFromBag() {
+  if (bag.length === 0) {
+    bag = ['I', 'J', 'L', 'O', 'S', 'T', 'Z'];
+    for (let i = bag.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [bag[i], bag[j]] = [bag[j], bag[i]];
+    }
+  }
+  return bag.pop();
+}
+
+// ミノ生成
+function createPiece(type) {
+  const matrix = SHAPES[type].map(row => [...row]);
+  return {
+    type: type,
+    matrix: matrix,
+    x: Math.floor(COLS / 2) - Math.ceil(matrix[0].length / 2),
+    y: 0
+  };
+}
+
+// 衝突判定
+function collide(board, p) {
+  for (let y = 0; y < p.matrix.length; y++) {
+    for (let x = 0; x < p.matrix[y].length; x++) {
+      if (p.matrix[y][x] !== 0) {
+        const boardX = p.x + x;
+        const boardY = p.y + y;
+        if (boardX < 0 || boardX >= COLS || boardY >= ROWS) {
+          return true;
+        }
+        if (boardY >= 0 && board[boardY][boardX] !== 0) {
+          return true;
+        }
+      }
+    }
+  }
+  return false;
+}
+
+// ボードへの固定
+function merge(board, p) {
+  p.matrix.forEach((row, y) => {
+    row.forEach((value, x) => {
+      if (value !== 0 && p.y + y >= 0) {
+        board[p.y + y][p.x + x] = value;
+      }
+    });
+  });
+}
+
+// 行の消去とスコア加算
+function sweepLines() {
+  let rowCount = 0;
+  outer: for (let y = ROWS - 1; y >= 0; y--) {
+    for (let x = 0; x < COLS; x++) {
+      if (board[y][x] === 0) {
+        continue outer;
+      }
+    }
+    const row = board.splice(y, 1)[0].fill(0);
+    board.unshift(row);
+    y++;
+    rowCount++;
+  }
+
+  if (rowCount > 0) {
+    const linePoints =;
+    score += linePoints[rowCount] * level;
+    lines += rowCount;
+    level = Math.floor(lines / 10) + 1;
+    dropInterval = Math.max(100, 1000 - (level - 1) * 85);
+    updateStats();
+  }
+}
+
+// ミノの回転
+function rotateMatrix(matrix, dir) {
+  for (let y = 0; y < matrix.length; y++) {
+    for (let x = 0; x < y; x++) {
+      [matrix[x][y], matrix[y][x]] = [matrix[y][x], matrix[x][y]];
+    }
+  }
+  if (dir > 0) {
+    matrix.forEach(row => row.reverse());
+  } else {
+    matrix.reverse();
+  }
+}
+
+function playerRotate(dir) {
+  const pos = piece.x;
+  let offset = 1;
+  rotateMatrix(piece.matrix, dir);
+  while (collide(board, piece)) {
+    piece.x += offset;
+    offset = -(offset + (offset > 0 ? 1 : -1));
+    if (offset > piece.matrix[0].length) {
+      rotateMatrix(piece.matrix, -dir);
+      piece.x = pos;
+      return;
+    }
+  }
+}
+
+// 移動・ドロップ操作
+function playerMove(dir) {
+  piece.x += dir;
+  if (collide(board, piece)) {
+    piece.x -= dir;
+  }
+}
+
+function playerDrop() {
+  piece.y++;
+  if (collide(board, piece)) {
+    piece.y--;
+    merge(board, piece);
+    sweepLines();
+    spawnPiece();
+  }
+  dropCounter = 0;
+}
+
+function hardDrop() {
+  while (!collide(board, piece)) {
+    piece.y++;
+    score += 2;
+  }
+  piece.y--;
+  score -= 2;
+  updateStats();
+  merge(board, piece);
+  sweepLines();
+  spawnPiece();
+  dropCounter = 0;
+}
+
+// ホールド機能
+function holdPiece() {
+  if (!canHold) return;
+  if (holdType === null) {
+    holdType = piece.type;
+    spawnPiece();
+  } else {
+    const temp = piece.type;
+    piece = createPiece(holdType);
+    holdType = temp;
+  }
+  canHold = false;
+  drawMiniCanvas(holdCtx, holdType);
+}
+
+// 新しいミノの出現
+function spawnPiece() {
+  if (!nextType) nextType = getNextFromBag();
+  piece = createPiece(nextType);
+  nextType = getNextFromBag();
+  canHold = true;
+  drawMiniCanvas(nextCtx, nextType);
+
+  if (collide(board, piece)) {
+    gameOver();
+  }
+}
+
+// ブロック描画（立体感つき）
+function drawBlock(context, x, y, colorIndex, size, isGhost = false) {
+  const px = x * size;
+  const py = y * size;
+  const color = COLORS[colorIndex];
+
+  if (isGhost) {
+    context.strokeStyle = color;
+    context.lineWidth = 2;
+    context.strokeRect(px + 2, py + 2, size - 4, size - 4);
+    context.fillStyle = color + '22';
+    context.fillRect(px + 2, py + 2, size - 4, size - 4);
+    return;
+  }
+
+  context.fillStyle = color;
+  context.fillRect(px, py, size, size);
+
+  // ハイライトとシャドウ
+  context.fillStyle = 'rgba(255, 255, 255, 0.3)';
+  context.fillRect(px, py, size, 3);
+  context.fillRect(px, py, 3, size);
+
+  context.fillStyle = 'rgba(0, 0, 0, 0.3)';
+  context.fillRect(px, py + size - 3, size, 3);
+  context.fillRect(px + size - 3, py, 3, size);
+
+  context.strokeStyle = '#0d0d14';
+  context.lineWidth = 1;
+  context.strokeRect(px, py, size, size);
+}
+
+// メイン画面描画
+function draw() {
+  ctx.fillStyle = '#0d0d14';
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+  // グリッド線
+  ctx.strokeStyle = '#181826';
+  ctx.lineWidth = 1;
+  for (let x = 1; x < COLS; x++) {
+    ctx.beginPath();
+    ctx.moveTo(x * BLOCK_SIZE, 0);
+    ctx.lineTo(x * BLOCK_SIZE, canvas.height);
+    ctx.stroke();
+  }
+  for (let y = 1; y < ROWS; y++) {
+    ctx.beginPath();
+    ctx.moveTo(0, y * BLOCK_SIZE);
+ctx.lineTo(canvas.width, y * BLOCK_SIZE);
+ctx.stroke();
+}
+// 固定されたブロック
+board.forEach((row, y) => {
+row.forEach((value, x) => {
+if (value !== 0) {
+drawBlock(ctx, x, y, value, BLOCK_SIZE);
+}
+});
+});
+if (piece) {
+// ゴースト（落下地点予測）の計算と描画
+const ghost = {
+matrix: piece.matrix,
+x: piece.x,
+y: piece.y
+};
+while (!collide(board, ghost)) {
+ghost.y++;
+}
+ghost.y--;
+ghost.matrix.forEach((row, y) => {
+row.forEach((value, x) => {
+if (value !== 0 && ghost.y + y >= 0) {
+drawBlock(ctx, ghost.x + x, ghost.y + y, value, BLOCK_SIZE, true);
+}
+});
+});
+// 操作中のミノ
+piece.matrix.forEach((row, y) => {
+row.forEach((value, x) => {
+if (value !== 0 && piece.y + y >= 0) {
+drawBlock(ctx, piece.x + x, piece.y + y, value, BLOCK_SIZE);
+}
+});
+});
+}
+}
+// NEXT / HOLD キャンバス描画
+function drawMiniCanvas(context, type) {
+context.clearRect(0, 0, 100, 80);
+if (!type) return;
+const matrix = SHAPES[type];
+const size = 20;
+const offsetX = (100 - matrix[0].length * size) / 2 / size;
+const offsetY = (80 - matrix.length * size) / 2 / size;
+matrix.forEach((row, y) => {
+row.forEach((value, x) => {
+if (value !== 0) {
+drawBlock(context, x + offsetX, y + offsetY, value, size);
+}
+});
+});
+}
+function updateStats() {
+document.getElementById('score').innerText = score;
+document.getElementById('lines').innerText = lines;
+document.getElementById('level').innerText = level;
+}
+// ゲームループ
+function update(time = 0) {
+if (isGameOver || isPaused) return;
+const deltaTime = time - lastTime;
+lastTime = time;
+dropCounter += deltaTime;
+if (dropCounter > dropInterval) {
+playerDrop();
+}
+draw();
+animationId = requestAnimationFrame(update);
+}
+// ゲーム開始・リセット
+function startGame() {
+board = createBoard();
+bag = [];
+score = 0;
+lines = 0;
+level = 1;
+dropInterval = 1000;
+holdType = null;
+nextType = null;
+isGameOver = false;
+isPaused = false;
+updateStats();
+drawMiniCanvas(holdCtx, null);
+spawnPiece();
+document.getElementById('overlay').style.display = 'none';
+lastTime = performance.now();
+if (animationId) cancelAnimationFrame(animationId);
+update();
+}
+function gameOver() {
+isGameOver = true;
+cancelAnimationFrame(animationId);
+const overlay = document.getElementById('overlay');
+document.getElementById('overlayTitle').innerText = 'GAME OVER';
+document.getElementById('overlaySub').innerText = Final Score: ${score};
+document.getElementById('startBtn').innerText = 'PLAY AGAIN';
+overlay.style.display = 'flex';
+}
+function togglePause() {
+if (isGameOver || !piece) return;
+isPaused = !isPaused;
+const overlay = document.getElementById('overlay');
+if (isPaused) {
+document.getElementById('overlayTitle').innerText = 'PAUSED';
+document.getElementById('overlaySub').innerText = 'Press P to Resume';
+document.getElementById('startBtn').style.display = 'none';
+overlay.style.display = 'flex';
+} else {
+document.getElementById('startBtn').style.display = 'inline-block';
+overlay.style.display = 'none';
+lastTime = performance.now();
+update();
+}
+}
+// キーボード操作
+document.addEventListener('keydown', event => {
+if (isGameOver) return;
+if (event.code === 'KeyP') {
+togglePause();
+return;
+}
+if (isPaused) return;
+switch (event.code) {
+case 'ArrowLeft':
+playerMove(-1);
+break;
+case 'ArrowRight':
+playerMove(1);
+break;
+case 'ArrowDown':
+playerDrop();
+score += 1;
+updateStats();
+break;
+case 'Space':
+event.preventDefault();
+hardDrop();
+break;
+case 'ArrowUp':
+case 'KeyX':
+playerRotate(1);
+break;
+case 'KeyZ':
+playerRotate(-1);
+break;
+case 'KeyC':
+holdPiece();
+break;
+}
+draw();
+});
+document.getElementById('startBtn').addEventListener('click', startGame);
+// 初期描画
+board = createBoard();
+draw();
+</script>
