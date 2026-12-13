@@ -24,7 +24,7 @@ const keys = new Set();
 let topology, player, yaw = 0.35, pitch = -0.38, locked = false, running = false;
 let cameraDistance = 0.055;
 let mapReady = false;
-let minimapCanvas, minimapCtx, minimapBounds, minimapFeatures;
+let minimapCanvas, minimapCtx, minimapBounds, minimapFeatures, minimapBaseImage;
 
 function project(lon, lat) {
   return {
@@ -239,6 +239,7 @@ function setupMinimap(features) {
   minimapCtx.strokeStyle = "rgba(145, 221, 204, .4)";
   minimapCtx.lineWidth = 1;
   minimapCtx.strokeRect(.5, .5, cssWidth - 1, cssHeight - 1);
+  minimapBaseImage = minimapCtx.getImageData(0, 0, minimapCanvas.width, minimapCanvas.height);
   drawMinimapPlayer();
 }
 
@@ -254,7 +255,7 @@ function drawMinimapPlayer() {
   minimapCtx.fillRect(0, 0, width, height);
   // Repaint the cached geographic layer only when the player marker is updated.
   drawMinimapBase();
-  const angle = Math.atan2(Math.cos(yaw), -Math.sin(yaw));
+  const angle = -yaw;
   minimapCtx.save();
   minimapCtx.translate(x, y);
   minimapCtx.rotate(angle);
@@ -272,45 +273,7 @@ function drawMinimapPlayer() {
 }
 
 function drawMinimapBase() {
-  if (!minimapCtx || !minimapFeatures || !minimapBounds) return;
-  const point = (lon, lat) => [
-    minimapBounds.offsetX + (lon - minimapBounds.minLon) * minimapBounds.scale,
-    minimapBounds.offsetY + (minimapBounds.maxLat - lat) * minimapBounds.scale
-  ];
-  minimapCtx.save();
-  minimapCtx.beginPath();
-  minimapCtx.rect(5, 5, 210, 156);
-  minimapCtx.clip();
-  for (const feature of minimapFeatures) {
-    minimapCtx.beginPath();
-    for (const ring of feature.rings) {
-      if (ring.length < 3) continue;
-      const [sx, sy] = point(ring[0][0], ring[0][1]);
-      minimapCtx.moveTo(sx, sy);
-      for (let i = 1; i < ring.length; i++) {
-        const [px, py] = point(ring[i][0], ring[i][1]);
-        minimapCtx.lineTo(px, py);
-      }
-      minimapCtx.closePath();
-    }
-    minimapCtx.fillStyle = "#718d70";
-    minimapCtx.fill("evenodd");
-    minimapCtx.strokeStyle = "rgba(224, 226, 195, .48)";
-    minimapCtx.lineWidth = .55;
-    minimapCtx.stroke();
-  }
-  const cities = [[141.3545,43.0618],[140.7406,40.8244],[140.8719,38.2682],[139.6917,35.6895],[139.638,35.4437],[139.0232,37.9026],[138.181,36.6513],[136.6562,36.5613],[138.3831,34.9756],[138.323,34.8669],[136.9066,35.1815],[135.7681,35.0116],[135.5023,34.6937],[132.4553,34.3853],[134.0434,34.3428],[130.4017,33.5902],[130.7079,32.8031],[130.5571,31.5966],[127.6809,26.2124]];
-  for (const [lon, lat] of cities) {
-    const [cx, cy] = point(lon, lat);
-    minimapCtx.beginPath();
-    minimapCtx.arc(cx, cy, 1.25, 0, Math.PI * 2);
-    minimapCtx.fillStyle = "#e8d5a2";
-    minimapCtx.fill();
-  }
-  minimapCtx.restore();
-  minimapCtx.strokeStyle = "rgba(145, 221, 204, .4)";
-  minimapCtx.lineWidth = 1;
-  minimapCtx.strokeRect(.5, .5, 219, 165);
+  if (minimapCtx && minimapBaseImage) minimapCtx.putImageData(minimapBaseImage, 0, 0);
 }
 
 function makePlayer() {
@@ -396,6 +359,7 @@ async function loadWorld() {
   createLand(features);
   makeCities();
   makePlayer();
+  drawMinimapPlayer();
   camera.position.set(0, 1200, 1800);
   camera.lookAt(0, 0, 0);
   mapReady = true;
