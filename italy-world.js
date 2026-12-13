@@ -321,7 +321,7 @@ function tick() {
     const side = (keys.has("KeyD") ? 1 : 0) - (keys.has("KeyA") ? 1 : 0);
     const dir = new THREE.Vector3(-Math.sin(yaw), 0, -Math.cos(yaw));
     const right = new THREE.Vector3(Math.cos(yaw), 0, -Math.sin(yaw));
-    dir.addScaledVector(right, side).addScaledVector(dir.clone(), forward - 1);
+    dir.multiplyScalar(forward).addScaledVector(right, side);
     if (dir.lengthSq() > 0) {
       dir.normalize();
       const speed = keys.has("ShiftLeft") ? 0.0032 : 0.00145;
@@ -366,6 +366,7 @@ function enterWorld() {
   cameraDistance = 0.055;
   updateCamera();
   $("startScreen").classList.add("hidden");
+  $("pauseScreen").classList.add("hidden");
   renderer.domElement.requestPointerLock?.();
 }
 
