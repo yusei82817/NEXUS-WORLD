@@ -22,7 +22,7 @@ $("game").appendChild(renderer.domElement);
 const clock = new THREE.Clock();
 const keys = new Set();
 let topology, player, yaw = 0.35, pitch = -0.38, locked = false, running = false;
-let cameraDistance = 48;
+let cameraDistance = 0.055;
 let mapReady = false;
 
 function project(lon, lat) {
@@ -141,18 +141,18 @@ function addLabel(text, lon, lat, color = "#fff4d8") {
   ctx.fillStyle = color; ctx.fillText(text, 256, 64);
   const texture = new THREE.CanvasTexture(canvas);
   const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, transparent: true, depthWrite: false }));
-  sprite.position.set(p.x, 4.5, p.z);
-  sprite.scale.set(24, 6, 1);
+  sprite.position.set(p.x, relief(p.x, p.z) + 0.016, p.z);
+  sprite.scale.set(0.055, 0.014, 1);
   scene.add(sprite);
 }
 
 function addCityDot(name, lon, lat, major = false) {
   const p = project(lon, lat);
   const dot = new THREE.Mesh(
-    new THREE.SphereGeometry(major ? 1.25 : 0.75, 10, 8),
+    new THREE.SphereGeometry(major ? 0.0015 : 0.0009, 8, 6),
     new THREE.MeshBasicMaterial({ color: major ? "#f4d79a" : "#d8f2df" })
   );
-  dot.position.set(p.x, 2.3, p.z);
+  dot.position.set(p.x, relief(p.x, p.z) + 0.002, p.z);
   scene.add(dot);
   addLabel(name, lon, lat, major ? "#ffe5aa" : "#e5f2e8");
 }
@@ -171,12 +171,12 @@ function makeCities() {
 
 function makePlayer() {
   player = new THREE.Group();
-  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.65, 1.1, 4, 8), new THREE.MeshStandardMaterial({ color: "#263f48" }));
-  body.position.y = 1.2;
-  const head = new THREE.Mesh(new THREE.SphereGeometry(0.42, 12, 10), new THREE.MeshStandardMaterial({ color: "#e0b997" }));
-  head.position.y = 2.35;
-  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 8), new THREE.MeshBasicMaterial({ color: "#8ee9df" }));
-  marker.position.set(0, 3.1, 0);
+  const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.00032, 0.00065, 3, 6), new THREE.MeshStandardMaterial({ color: "#263f48" }));
+  body.position.y = 0.00075;
+  const head = new THREE.Mesh(new THREE.SphereGeometry(0.00022, 8, 6), new THREE.MeshStandardMaterial({ color: "#e0b997" }));
+  head.position.y = 0.00135;
+  const marker = new THREE.Mesh(new THREE.ConeGeometry(0.00018, 0.00042, 6), new THREE.MeshBasicMaterial({ color: "#8ee9df" }));
+  marker.position.set(0, 0.0018, 0);
   player.add(body, head, marker);
   const p = project(138.323, 34.8669);
   player.position.set(p.x, relief(p.x, p.z), p.z);
@@ -213,7 +213,7 @@ function tick() {
     dir.addScaledVector(right, side).addScaledVector(dir.clone(), forward - 1);
     if (dir.lengthSq() > 0) {
       dir.normalize();
-      const speed = keys.has("ShiftLeft") ? 36 : 14;
+      const speed = keys.has("ShiftLeft") ? 0.0032 : 0.00145;
       player.position.addScaledVector(dir, speed * delta);
       player.position.y = relief(player.position.x, player.position.z);
       player.rotation.y = Math.atan2(dir.x, dir.z);
@@ -250,7 +250,8 @@ async function loadWorld() {
   createLand(features);
   makeCities();
   makePlayer();
-  updateCamera();
+  camera.position.set(0, 1200, 1800);
+  camera.lookAt(0, 0, 0);
   mapReady = true;
   $("startButton").disabled = false;
   $("loadStatus").textContent = "日本列島データ読み込み完了 · 47都道府県";
@@ -261,6 +262,8 @@ async function loadWorld() {
 function enterWorld() {
   if (!mapReady) return;
   running = true;
+  cameraDistance = 0.055;
+  updateCamera();
   $("startScreen").classList.add("hidden");
   renderer.domElement.requestPointerLock?.();
 }
@@ -281,13 +284,13 @@ document.addEventListener("keydown", (event) => {
   keys.add(event.code);
   if (event.code === "Escape" && locked) document.exitPointerLock();
   if (event.code === "KeyV" && !event.repeat) {
-    cameraDistance = cameraDistance > 35 ? 10 : 48;
+    cameraDistance = cameraDistance > 0.1 ? 0.055 : 0.14;
     updateCamera();
   }
 });
 document.addEventListener("keyup", (event) => keys.delete(event.code));
 renderer.domElement.addEventListener("wheel", (event) => {
-  cameraDistance = THREE.MathUtils.clamp(cameraDistance + event.deltaY * 0.04, 7, 150);
+  cameraDistance = THREE.MathUtils.clamp(cameraDistance + event.deltaY * 0.00008, 0.012, 0.22);
   updateCamera();
 }, { passive: true });
 $("startButton").addEventListener("click", enterWorld);
@@ -303,7 +306,6 @@ window.addEventListener("resize", () => {
   renderer.setSize(innerWidth, innerHeight);
 });
 setupLights();
-makeSea();
 camera.position.set(0, 1200, 1800);
 camera.lookAt(0, 0, 0);
 loadWorld().catch((error) => {
