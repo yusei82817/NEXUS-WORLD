@@ -417,10 +417,9 @@ import { buildYaizuWorld, yaizuTerrainHeight, coastlineZ } from "./yaizu-world.j
       onGround = true;
     }
     if (Math.abs(player.position.x) > 2700) player.position.x = Math.sign(player.position.x) * 2700;
-    const pierXs = [-220, -40, 140, 320];
-    const onPier = pierXs.some((pierX) => Math.abs(player.position.x - pierX) < 13);
     const shoreline = coastlineZ(player.position.x);
-    if (player.position.z < shoreline + 4 && !onPier) player.position.z = shoreline + 4;
+    // Until walkable pier collision is implemented, keep the player on land.
+    if (player.position.z < shoreline + 4) player.position.z = shoreline + 4;
     if (player.position.z < -1350) player.position.z = -1350;
     if (player.position.z > 2700) player.position.z = 2700;
   }
